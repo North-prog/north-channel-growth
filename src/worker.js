@@ -357,7 +357,7 @@ export default {
       const params = [];
       let where = "";
       if (channel) {
-        if (!/^-?\\d+$/.test(channel)) {
+        if (!/^-?\d+$/.test(channel)) {
           return json({ ok: false, error: "channel must be a Telegram chat ID" }, 400);
         }
         where = "WHERE source_chat_id = ?";
