@@ -347,6 +347,39 @@ export default {
       return json({ ok: true, ...network });
     }
 
+    if (url.pathname === "/api/spread" && request.method === "GET") {
+      const channel = url.searchParams.get("channel");
+      const requestedLimit = Number(url.searchParams.get("limit") || 20);
+      const limit = Number.isFinite(requestedLimit)
+        ? Math.min(100, Math.max(1, Math.trunc(requestedLimit)))
+        : 20;
+
+      const params = [];
+      let where = "";
+      if (channel) {
+        if (!/^-?\\d+$/.test(channel)) {
+          return json({ ok: false, error: "channel must be a Telegram chat ID" }, 400);
+        }
+        where = "WHERE source_chat_id = ?";
+        params.push(channel);
+      }
+
+      const result = await env.DB.prepare(
+        `SELECT source_chat_id, source_username, source_title, source_message_id,
+                COUNT(DISTINCT destination_chat_id) AS destination_count,
+                COUNT(*) AS forward_count,
+                MIN(observed_at) AS first_observed_at,
+                MAX(observed_at) AS last_observed_at
+           FROM forward_events
+           ${where}
+          GROUP BY source_chat_id, source_message_id
+          ORDER BY destination_count DESC, forward_count DESC, last_observed_at DESC
+          LIMIT ?`
+      ).bind(...params, limit).all();
+
+      return json({ ok: true, channel: channel ?? null, posts: result.results ?? [] });
+    }
+
     if (url.pathname === "/api/forwards" && request.method === "GET") {
       const channel = url.searchParams.get("channel");
       const requestedLimit = Number(url.searchParams.get("limit") || 50);
