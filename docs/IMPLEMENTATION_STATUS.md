@@ -17,7 +17,8 @@
 - Repeated-content clusters require exact normalized-text matches across at least two distinct source channels.
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
 - Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
-- D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.\n- Latest Cloudflare deployment accepted: `dd19d60ece8b4415a9488832df203d0b`.
+- D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.
+- Latest Cloudflare deployment accepted: `dd19d60ece8b4415a9488832df203d0b`.
 - Channel profiles include daily activity timelines and directional source/destination metrics.
 - Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
 - Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
@@ -26,7 +27,9 @@
 
 ## Private-beta security foundation
 
-- Dashboard and all analytics API routes are session-protected; webhook and health remain public by design.\n- Worker deployment accepted: `b3375c87e87f43daa368ca5f8192c365`.\n- Owner login is not yet usable until `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD` are configured as Worker secrets.
+- Dashboard and all analytics API routes are session-protected; webhook and health remain public by design.
+- Worker deployment accepted: `b3375c87e87f43daa368ca5f8192c365`.
+- Owner login is not yet usable until `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD` are configured as Worker secrets.
 - Added D1 tables for workspaces, users, workspace roles, sessions, login throttling, and audit events.
 - Applied migration `0003_private_workspace_auth.sql` to production D1.
 - Owner login is invite-only and configured through Worker secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD`.
