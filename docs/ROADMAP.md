@@ -20,7 +20,7 @@
 
 ## In progress — Phase 3: Discovery operations
 
-- Explicit channel connection workflow and consent record.
+- Channel intelligence profile with inbound/outbound metrics, strongest source/destination partners, top propagated posts, and recent observed forwards.\n- Explicit channel connection workflow and consent record.
 - Discovered-channel review queue ranked by observed forwards, with root-adjacent filtering and one-click graph exploration.
 - Derived first/last-seen timestamps and inbound/outbound connection counts for discovered candidates.
 - Incremental graph expansion in both directions through the discovery queue.
