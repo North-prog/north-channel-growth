@@ -46,7 +46,7 @@ Never put secret values in Git.
 - `GET /api/channels` — registered channel directory.\n- `GET /api/discovery?root=<chat_id>&limit=50` — unconnected channel candidates ranked by observed forward activity; optional root limits the queue to directly adjacent candidates.\n- `GET /api/channel?chat_id=<chat_id>` — channel intelligence profile with directional metrics, top partners, propagated posts, and recent forwards.\n- `GET /api/activity?channel=<chat_id>&days=30` — daily observed forward activity for a channel, in UTC.
 - `GET /api/network?root=<chat_id>&depth=2` — directed network around a root channel; depth is capped at 3.
 - `GET /api/forwards?channel=<chat_id>&limit=50` — recent observed forwards touching a channel.
-- `GET /api/spread?channel=<chat_id>&limit=20` — source posts ranked by distinct destination channels. The channel filter is optional.
+- `GET /api/spread?channel=<chat_id>&limit=20` — source posts ranked by distinct destination channels across retained observations.\n- `GET /api/propagation?channel=<chat_id>&days=30&limit=20` — time-windowed propagation with observed spread interval and destinations/hour.
 
 See [API reference](docs/API.md), [architecture](docs/ARCHITECTURE.md), [Telegram limitations](docs/TELEGRAM_LIMITATIONS.md), [operations](docs/OPERATIONS.md), and [roadmap](docs/ROADMAP.md).
 
