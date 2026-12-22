@@ -28,7 +28,7 @@ Each row includes Telegram chat ID, username/title when available, connected tim
 
 Returns unconnected channels discovered through observed forwards. Results include inbound/outbound forward totals, connection counts, and first/last observed timestamps. When `root` is supplied, results are limited to discovered channels directly connected to that root. Limit is bounded from 1 to 200. This is a review queue only: it does not connect to or monitor a discovered channel.
 
-## GET /api/network?root=<chat_id>&depth=2
+## GET /api/channel?chat_id=<chat_id>\n\nReturns one channel's intelligence profile: connection and forward totals by direction, first/last observed timestamps, strongest source and destination channels, recent observed forwards, and the channel's most propagated source posts. This is based only on forward events visible to the bot.\n\n## GET /api/network?root=<chat_id>&depth=2
 
 Returns a directed neighborhood around a numeric Telegram chat ID. Depth is bounded from 1 to 3. Edges are oriented from the channel where the original post was published to the channel where a forward was observed.
 
