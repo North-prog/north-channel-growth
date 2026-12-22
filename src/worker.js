@@ -334,6 +334,72 @@ export default {
       return json({ ok: true, channels: result.results ?? [] });
     }
 
+    if (url.pathname === "/api/discovery" && request.method === "GET") {
+      const root = url.searchParams.get("root");
+      const requestedLimit = Number(url.searchParams.get("limit") || 50);
+      const limit = Number.isFinite(requestedLimit)
+        ? Math.min(200, Math.max(1, Math.trunc(requestedLimit)))
+        : 50;
+      if (root && !/^-?\\d+$/.test(root)) {
+        return json({ ok: false, error: "root must be a Telegram chat ID" }, 400);
+      }
+
+      const params = [];
+      const rootFilter = root
+        ? `AND EXISTS (
+             SELECT 1 FROM channel_edges e
+              WHERE (e.source_chat_id = c.telegram_chat_id AND e.destination_chat_id = ?)
+                 OR (e.destination_chat_id = c.telegram_chat_id AND e.source_chat_id = ?)
+           )`
+        : "";
+      if (root) params.push(root, root);
+
+      const result = await env.DB.prepare(
+        `SELECT c.telegram_chat_id, c.username, c.title, c.connected_at,
+                COALESCE(o.outbound_forwards, 0) AS outbound_forwards,
+                COALESCE(i.inbound_forwards, 0) AS inbound_forwards,
+                COALESCE(o.outbound_connections, 0) AS outbound_connections,
+                COALESCE(i.inbound_connections, 0) AS inbound_connections,
+                COALESCE(o.outbound_forwards, 0) + COALESCE(i.inbound_forwards, 0) AS observed_forwards,
+                COALESCE(o.outbound_connections, 0) + COALESCE(i.inbound_connections, 0) AS network_connections,
+                CASE
+                  WHEN o.first_seen_at IS NULL THEN i.first_seen_at
+                  WHEN i.first_seen_at IS NULL THEN o.first_seen_at
+                  WHEN o.first_seen_at < i.first_seen_at THEN o.first_seen_at
+                  ELSE i.first_seen_at
+                END AS first_seen_at,
+                CASE
+                  WHEN o.last_seen_at IS NULL THEN i.last_seen_at
+                  WHEN i.last_seen_at IS NULL THEN o.last_seen_at
+                  WHEN o.last_seen_at > i.last_seen_at THEN o.last_seen_at
+                  ELSE i.last_seen_at
+                END AS last_seen_at
+           FROM channels c
+           LEFT JOIN (
+             SELECT source_chat_id AS chat_id, SUM(forward_count) AS outbound_forwards,
+                    COUNT(*) AS outbound_connections, MIN(first_seen_at) AS first_seen_at,
+                    MAX(last_seen_at) AS last_seen_at
+               FROM channel_edges GROUP BY source_chat_id
+           ) o ON o.chat_id = c.telegram_chat_id
+           LEFT JOIN (
+             SELECT destination_chat_id AS chat_id, SUM(forward_count) AS inbound_forwards,
+                    COUNT(*) AS inbound_connections, MIN(first_seen_at) AS first_seen_at,
+                    MAX(last_seen_at) AS last_seen_at
+               FROM channel_edges GROUP BY destination_chat_id
+           ) i ON i.chat_id = c.telegram_chat_id
+          WHERE c.connected_at IS NULL ${rootFilter}
+          ORDER BY observed_forwards DESC, last_seen_at DESC
+          LIMIT ?`
+      ).bind(...params, limit).all();
+
+      return json({
+        ok: true,
+        root: root ?? null,
+        candidates: result.results ?? [],
+        note: "Discovered channels are candidates only. Add the bot with administrator permission to observe their channel posts; discovery does not grant access."
+      });
+    }
+
     if (url.pathname === "/api/network" && request.method === "GET") {
       const root = url.searchParams.get("root");
       const requestedDepth = Number(url.searchParams.get("depth") || 2);
