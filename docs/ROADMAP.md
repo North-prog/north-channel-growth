@@ -26,7 +26,7 @@
 - Incremental graph expansion in both directions through the discovery queue.
 - Date-window filtering and export.
 
-## Phase 4 — Content propagation analytics
+## Completed — Phase 4: Content propagation analytics\n\n- Time-windowed source-post propagation ranking.\n- Distinct destination-channel and observed-forward counts.\n- First/last observation interval and destinations-per-observed-hour metric.\n- Dashboard propagation panel with observation-velocity context.\n\n## Phase 4 follow-up — Advanced propagation analytics
 
 - Source-post propagation counts across distinct destination channels.
 - First-seen and last-seen timelines.
