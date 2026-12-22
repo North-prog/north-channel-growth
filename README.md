@@ -1,59 +1,76 @@
 # North Channel Growth
 
-Telegram channel forward-network intelligence, starting with one connected channel and expanding through observable public channel-to-channel forwards.
+**Telegram channel forward-network intelligence.**
 
-## Current scope
+North Channel Growth maps how public channel content moves between Telegram channels. Start from one channel, inspect its observed sources and destinations, then expand outward as additional channels are connected with administrator authorization.
 
-- Capture channel posts delivered to the Telegram bot webhook.
-- Extract channel-origin forward metadata from Telegram's `forward_origin`.
-- Record directed edges: **source channel → channel where the forwarded post appeared**.
-- Store individual forward events and aggregate edge counts in Cloudflare D1.
-- Expose read-only endpoints for network inspection.
-- Keep the system channel-centric. It does not identify private individuals, infer personal relationships, or claim access to channels where the bot has no access.
+## Product scope
 
-## Important Telegram limitation
+- Discover channel-to-channel forward relationships in both directions.
+- Build a directed graph: **source channel → destination channel where the forward was observed**.
+- Track individual forwarded posts and how many distinct destination channels they reached.
+- Rank the strongest channel connections and most widely propagated source posts.
+- Distinguish channels connected to the bot from channels merely discovered as forward sources.
+- Keep the analysis channel-centric; do not identify private people or infer personal relationships.
 
-The Bot API only delivers updates for chats where the bot is present and authorized. This project cannot passively monitor every Telegram channel or reconstruct complete historical forward activity. Network coverage grows as additional channels are connected and their posts are received. For channels that forward a post from the starting channel, the bot must also receive updates from those destination channels to observe the forward.
+## Dashboard
 
-## Stack
+The Worker serves the dashboard at:
 
+- `/`
+- `/dashboard`
+
+The dashboard includes a network explorer, adjustable hop depth, connected/discovered channel counts, strongest observed connections, a channel registry, and a most-propagated-posts panel.
+
+## Deployment
+
+Worker: [north-channel-growth](https://north-channel-growth.northprog.workers.dev)
+
+Stack:
 - Cloudflare Workers
 - Cloudflare D1
 - Telegram Bot API webhook
 
-## Existing deployment
-
-The initial Worker deployment is:
-
-`https://north-channel-growth.northprog.workers.dev`
-
-Expected Worker bindings/secrets:
-
+Existing bindings and secrets:
 - D1 binding: `DB`
-- Secret: `BOT_TOKEN` (reserved for future Bot API calls; never commit it)
 - Secret: `TELEGRAM_WEBHOOK_SECRET`
+- Secret: `BOT_TOKEN` (reserved for future Bot API operations)
 
-## Setup
+Never put secret values in Git.
 
-1. Apply `migrations/0001_forward_network.sql` to the existing D1 database.
-2. Deploy `src/worker.js` as the Worker entry point with the `DB` binding.
-3. Configure the Telegram webhook to `/telegram/webhook`, with the same secret stored as `TELEGRAM_WEBHOOK_SECRET`.
-4. Add the bot as an administrator to each channel whose posts should be observed, with the minimum permissions required to receive channel posts.
-5. Publish a few test forwards between connected channels and inspect `/api/network` and `/api/forwards`.
+## API
 
-## Endpoints
-
-- `GET /health` — service and binding health.
+- `GET /health` — service health and configured bindings.
 - `POST /telegram/webhook` — authenticated Telegram webhook.
-- `GET /api/network?root=<chat_id>&depth=2` — directed channel network around a root channel.
+- `GET /api/overview` — connected/discovered channel, edge and forward totals.
+- `GET /api/channels` — registered channel directory.
+- `GET /api/network?root=<chat_id>&depth=2` — directed network around a root channel; depth is capped at 3.
 - `GET /api/forwards?channel=<chat_id>&limit=50` — recent observed forwards touching a channel.
+- `GET /api/spread?channel=<chat_id>&limit=20` — source posts ranked by distinct destination channels. The channel filter is optional.
 
-All network results represent observed channel-origin forwards only. Missing edges do not prove that no forwarding relationship exists.
+See [API reference](docs/API.md), [architecture](docs/ARCHITECTURE.md), [Telegram limitations](docs/TELEGRAM_LIMITATIONS.md), [operations](docs/OPERATIONS.md), and [roadmap](docs/ROADMAP.md).
 
-## Data model
+## Local development
 
-- Existing `channels`, `channel_posts`, and `webhook_events` tables are retained.
-- `forward_events` stores each observed forwarded channel post.
-- `channel_edges` aggregates source-to-destination channel relationships.
+```bash
+npm install
+npm run dev
+```
 
-See `docs/ARCHITECTURE.md` and `docs/TELEGRAM_LIMITATIONS.md`.
+Deploy with:
+
+```bash
+npm run deploy
+```
+
+Apply D1 migrations with:
+
+```bash
+npm run db:migrations:remote
+```
+
+## Important coverage limitation
+
+Telegram's Bot API does not provide passive access to every public channel or a complete historical archive. The bot receives channel posts only from channels where it is present and authorized. A discovered channel is not automatically monitored; an administrator must add the bot before its posts can contribute further edges.
+
+The graph is an **observed-data graph**, not a complete Telegram network. Missing edges do not prove that no forwarding occurred. Forward counts are not views, impressions, or unique audience estimates.
