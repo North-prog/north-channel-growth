@@ -18,7 +18,7 @@
 - Coverage and data-quality notices.
 - BFS network lookup scoped to the selected root instead of scanning a global edge sample.
 
-## In progress — Phase 3: Discovery operations
+## Completed — Phase 3: Discovery operations
 
 - Channel intelligence profile with inbound/outbound metrics, strongest source/destination partners, top propagated posts, and recent observed forwards.
 - Explicit channel connection workflow and consent record.
