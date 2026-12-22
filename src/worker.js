@@ -79,8 +79,8 @@ async function contentFingerprint(post) {
   const raw = post?.text ?? post?.caption ?? "";
   const normalized = String(raw)
     .normalize("NFKC")
-    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
-    .replace(/\\s+/g, " ")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
   // Short generic captions create false-positive clusters; only fingerprint
