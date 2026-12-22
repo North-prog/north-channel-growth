@@ -1,0 +1,63 @@
+# Architecture
+
+## Product boundary
+
+The first release is a channel-to-channel content provenance explorer. It starts with the existing Bella channel connection and expands only when the bot can observe posts in additional channels.
+
+The graph is directional:
+
+`source channel → destination channel`
+
+An edge is created when a post received in a connected destination channel contains Telegram channel-origin forward metadata identifying the source channel.
+
+## Ingestion flow
+
+1. Telegram sends a `channel_post` update to the Worker webhook.
+2. The Worker validates `X-Telegram-Bot-Api-Secret-Token`.
+3. The post is saved in the existing `channel_posts` table.
+4. If `forward_origin.type === "channel"`, the source channel is registered and a unique forward event is inserted.
+5. A new event increments the aggregate edge count in `channel_edges`.
+6. The API exposes the observed edge list and neighborhood around a root channel.
+
+Duplicate webhook deliveries are idempotent through `webhook_events` and the unique key on `forward_events(destination_chat_id, destination_message_id)`. Edge counts are incremented only when a new forward event is inserted.
+
+## Graph semantics
+
+- A -> B means a post originating in A was observed as a forward in B.
+- It does not mean the owners know each other or have a personal relationship.
+- Repeated forwards increase `forward_count`.
+- `first_seen_at` and `last_seen_at` describe when this system observed the edge, not necessarily when the underlying relationship began.
+- The API currently returns a bounded neighborhood (maximum depth 3 and maximum 1,000 candidate edges).
+
+## Storage
+
+### Existing tables retained
+
+- `channels`
+- `channel_posts`
+- `webhook_events`
+
+### New tables
+
+- `forward_events`: one row per observed forwarded destination post.
+- `channel_edges`: aggregated directed source/destination pair.
+
+The raw update copy stored by this Worker sanitizes non-channel forward origins. Channel-origin metadata is retained because it is required to build the graph.
+
+## Expansion strategy
+
+1. Keep the existing starting channel connected.
+2. Add another channel only with its administrator's permission and bot access.
+3. Observe posts in that channel.
+4. Add graph edges when source-channel metadata is present.
+5. Repeat outward from channels discovered through forwards, subject to access and consent.
+
+A discovered source channel is not automatically monitored. The bot must be added to that channel to observe its own posts and outgoing forwards.
+
+## Future work
+
+- Add a channel connection registry with explicit owner consent and verification.
+- Add pagination and date filters to the network API.
+- Add graph centrality and time-window trend calculations.
+- Add an authenticated dashboard and tenant-scoped access controls before offering SaaS.
+- Add automated tests against mocked Telegram updates and D1.
