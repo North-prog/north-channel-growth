@@ -75,10 +75,25 @@ async function registerChannel(db, chat, connected = false) {
   ).run();
 }
 
+async function contentFingerprint(post) {
+  const raw = post?.text ?? post?.caption ?? "";
+  const normalized = String(raw)
+    .normalize("NFKC")
+    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .toLowerCase();
+  // Short generic captions create false-positive clusters; only fingerprint
+  // substantive text. The normalized content itself is never returned by APIs.
+  if (normalized.length < 40) return null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function storeChannelPost(update, env) {
   const post = update.channel_post;
   const destinationId = String(post.chat.id);
-  const origin = channelOrigin(post);
+  const origin = channelOrigin(post);\n  const fingerprint = origin && origin.chatId !== destinationId ? await contentFingerprint(post) : null;
 
   await registerChannel(env.DB, post.chat, true);
 
@@ -547,6 +562,122 @@ export default {
         days,
         posts: result.results ?? [],
         metric_note: "Propagation speed uses the interval between first and last bot observation, not the original publication time or total Telegram reach."
+      });
+    }
+
+    if (url.pathname === "/api/content-clusters" && request.method === "GET") {
+      const requestedDays = Number(url.searchParams.get("days") || 30);
+      const days = Number.isFinite(requestedDays)
+        ? Math.min(180, Math.max(7, Math.trunc(requestedDays)))
+        : 30;
+      const requestedLimit = Number(url.searchParams.get("limit") || 25);
+      const limit = Number.isFinite(requestedLimit)
+        ? Math.min(100, Math.max(1, Math.trunc(requestedLimit)))
+        : 25;
+      const result = await env.DB.prepare(
+        `SELECT f.fingerprint,
+                COUNT(*) AS observed_forwards,
+                COUNT(DISTINCT e.source_chat_id) AS source_channel_count,
+                COUNT(DISTINCT e.destination_chat_id) AS destination_channel_count,
+                MIN(e.observed_at) AS first_observed_at,
+                MAX(e.observed_at) AS last_observed_at,
+                GROUP_CONCAT(DISTINCT e.source_chat_id) AS source_chat_ids,
+                GROUP_CONCAT(DISTINCT e.destination_chat_id) AS destination_chat_ids
+           FROM forward_content_fingerprints f
+           JOIN forward_events e ON e.id = f.forward_event_id
+          WHERE e.observed_at >= datetime('now', ?)
+          GROUP BY f.fingerprint
+         HAVING COUNT(DISTINCT e.source_chat_id) >= 2
+          ORDER BY source_channel_count DESC, destination_channel_count DESC,
+                   observed_forwards DESC, last_observed_at DESC
+          LIMIT ?`
+      ).bind(`-${days} days`, limit).all();
+      return json({
+        ok: true,
+        days,
+        clusters: result.results ?? [],
+        matching: "Exact normalized text fingerprint (NFKC, lowercase, whitespace-collapsed); short text under 40 characters is excluded.",
+        note: "A match indicates identical normalized text observed with different Telegram source-channel provenance. It does not prove common authorship or a direct forwarding chain."
+      });
+    }
+
+    if (url.pathname === "/api/content-cluster" && request.method === "GET") {
+      const fingerprint = url.searchParams.get("fingerprint") || "";
+      const requestedDays = Number(url.searchParams.get("days") || 30);
+      const days = Number.isFinite(requestedDays)
+        ? Math.min(180, Math.max(7, Math.trunc(requestedDays)))
+        : 30;
+      if (!/^[a-f0-9]{64}$/.test(fingerprint)) {
+        return json({ ok: false, error: "fingerprint must be a SHA-256 hex digest" }, 400);
+      }
+      const result = await env.DB.prepare(
+        `SELECT e.source_chat_id, e.source_username, e.source_title, e.source_message_id,
+                e.destination_chat_id, e.destination_username, e.destination_title,
+                e.destination_message_id, e.forwarded_at, e.observed_at
+           FROM forward_content_fingerprints f
+           JOIN forward_events e ON e.id = f.forward_event_id
+          WHERE f.fingerprint = ?
+            AND e.observed_at >= datetime('now', ?)
+          ORDER BY e.observed_at ASC
+          LIMIT 500`
+      ).bind(fingerprint, `-${days} days`).all();
+      return json({
+        ok: true,
+        fingerprint,
+        days,
+        observations: result.results ?? [],
+        note: "Ordered bot-observation sequence. It is not a guaranteed causal chain; exact text can be independently reposted."
+      });
+    }
+
+    if (url.pathname === "/api/compare" && request.method === "GET") {
+      const rawChannels = (url.searchParams.get("channels") || "").split(",").map((id) => id.trim()).filter(Boolean);
+      const ids = [...new Set(rawChannels)];
+      if (!ids.length || ids.length > 10 || ids.some((id) => !/^-?\\d+$/.test(id))) {
+        return json({ ok: false, error: "channels must contain 1 to 10 comma-separated numeric Telegram chat IDs" }, 400);
+      }
+      const requestedDays = Number(url.searchParams.get("days") || 30);
+      const days = Number.isFinite(requestedDays)
+        ? Math.min(180, Math.max(7, Math.trunc(requestedDays)))
+        : 30;
+      const values = ids.map(() => "(?)").join(", ");
+      const result = await env.DB.prepare(
+        `WITH selected(chat_id) AS (VALUES ${values}),
+         outbound AS (
+           SELECT e.source_chat_id AS chat_id,
+                  COUNT(*) AS forwards,
+                  COUNT(DISTINCT e.destination_chat_id) AS partners,
+                  COUNT(DISTINCT e.source_message_id) AS distinct_posts
+             FROM forward_events e JOIN selected s ON s.chat_id = e.source_chat_id
+            WHERE e.observed_at >= datetime('now', ?)
+            GROUP BY e.source_chat_id
+         ),
+         inbound AS (
+           SELECT e.destination_chat_id AS chat_id,
+                  COUNT(*) AS forwards,
+                  COUNT(DISTINCT e.source_chat_id) AS partners
+             FROM forward_events e JOIN selected s ON s.chat_id = e.destination_chat_id
+            WHERE e.observed_at >= datetime('now', ?)
+            GROUP BY e.destination_chat_id
+         )
+         SELECT s.chat_id, c.username, c.title,
+                COALESCE(o.forwards, 0) AS outbound_forwards,
+                COALESCE(i.forwards, 0) AS inbound_forwards,
+                COALESCE(o.partners, 0) AS outbound_partners,
+                COALESCE(i.partners, 0) AS inbound_partners,
+                COALESCE(o.distinct_posts, 0) AS distinct_source_posts,
+                COALESCE(o.forwards, 0) + COALESCE(i.forwards, 0) AS total_observed_forwards
+           FROM selected s
+           LEFT JOIN channels c ON c.telegram_chat_id = s.chat_id
+           LEFT JOIN outbound o ON o.chat_id = s.chat_id
+           LEFT JOIN inbound i ON i.chat_id = s.chat_id
+          ORDER BY total_observed_forwards DESC, s.chat_id`
+      ).bind(...ids, `-${days} days`, `-${days} days`).all();
+      return json({
+        ok: true,
+        days,
+        channels: result.results ?? [],
+        note: "Comparison is limited to forwards observed by this bot in the selected time window; it is not audience size, views, or total channel performance."
       });
     }
 
