@@ -28,7 +28,7 @@
 ## Private-beta security foundation
 
 - Dashboard and all analytics API routes are session-protected; webhook and health remain public by design.
-- Worker deployment accepted: `b3375c87e87f43daa368ca5f8192c365`.
+- Latest Worker deployment accepted: `1522644a5dbb4af1992bb349ee827a1e`.
 - Owner login is not yet usable until `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD` are configured as Worker secrets.
 - Added D1 tables for workspaces, users, workspace roles, sessions, login throttling, and audit events.
 - Applied migration `0003_private_workspace_auth.sql` to production D1.
