@@ -26,7 +26,9 @@ Do not re-run the initial additive SQL manually after Wrangler has recorded it i
 Configure secrets through Wrangler; never commit their values:
 
 - `TELEGRAM_WEBHOOK_SECRET`
-- `BOT_TOKEN`\n- `NORTH_ADMIN_EMAIL` — private-beta owner login email.\n- `NORTH_ADMIN_PASSWORD` — unique password of at least 20 characters; never commit it.
+- `BOT_TOKEN`
+- `NORTH_ADMIN_EMAIL` — private-beta owner login email.
+- `NORTH_ADMIN_PASSWORD` — unique password of at least 20 characters; never commit it.
 
 The webhook secret must match the secret configured in Telegram's webhook registration.
 
