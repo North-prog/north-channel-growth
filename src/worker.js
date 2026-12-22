@@ -1,3 +1,5 @@
+import { dashboard } from "./dashboard.js";
+
 const json = (data, status = 200) =>
   Response.json(data, {
     status,
@@ -238,6 +240,17 @@ export default {
       });
     }
 
+    if ((url.pathname === "/" || url.pathname === "/dashboard") && request.method === "GET") {
+      return new Response(dashboard, {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+        },
+      });
+    }
+
     if (url.pathname === "/health" && request.method === "GET") {
       return json({
         ok: true,
@@ -282,6 +295,39 @@ export default {
         console.error("Webhook processing failed", error);
         return json({ ok: false, error: "webhook processing failed" }, 500);
       }
+    }
+
+    if (url.pathname === "/api/overview" && request.method === "GET") {
+      const [channelCounts, edgeCounts, forwardCounts] = await Promise.all([
+        env.DB.prepare(
+          `SELECT
+             COUNT(*) AS total,
+             SUM(CASE WHEN connected_at IS NOT NULL THEN 1 ELSE 0 END) AS connected,
+             SUM(CASE WHEN connected_at IS NULL THEN 1 ELSE 0 END) AS discovered
+           FROM channels`
+        ).first(),
+        env.DB.prepare("SELECT COUNT(*) AS total FROM channel_edges").first(),
+        env.DB.prepare("SELECT COUNT(*) AS total FROM forward_events").first(),
+      ]);
+      return json({
+        ok: true,
+        total_channels: channelCounts?.total ?? 0,
+        connected_channels: channelCounts?.connected ?? 0,
+        discovered_channels: channelCounts?.discovered ?? 0,
+        network_connections: edgeCounts?.total ?? 0,
+        observed_forwards: forwardCounts?.total ?? 0,
+      });
+    }
+
+    if (url.pathname === "/api/channels" && request.method === "GET") {
+      const result = await env.DB.prepare(
+        `SELECT telegram_chat_id, username, title, connected_at,
+                CASE WHEN connected_at IS NOT NULL THEN 1 ELSE 0 END AS connected
+           FROM channels
+          ORDER BY connected DESC, COALESCE(title, username, telegram_chat_id) COLLATE NOCASE
+          LIMIT 250`
+      ).all();
+      return json({ ok: true, channels: result.results ?? [] });
     }
 
     if (url.pathname === "/api/network" && request.method === "GET") {
