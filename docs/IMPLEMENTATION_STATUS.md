@@ -17,7 +17,7 @@
 - Repeated-content clusters require exact normalized-text matches across at least two distinct source channels.
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
 - Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
-- D1 migration `0002_content_fingerprints.sql` creates the fingerprint index.
+- D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.\n- Latest Cloudflare deployment accepted: `dd19d60ece8b4415a9488832df203d0b`.
 - Channel profiles include daily activity timelines and directional source/destination metrics.
 - Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
 - Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
@@ -45,4 +45,4 @@
 
 ## Validation status
 
-Per the current project instruction, no new end-to-end or live Telegram test was run during this increment. Deployment was accepted by the Cloudflare API; runtime behavior remains unverified until a later test is authorized.
+Per the current project instruction, no tests, live endpoint checks, or Telegram test messages were run during this increment. The deployment was accepted by the Cloudflare API; runtime behavior remains unverified until testing is authorized.
