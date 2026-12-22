@@ -1,6 +1,18 @@
 # HTTP API reference
 
-All API responses are JSON. The dashboard and API are served from the same Worker origin.
+All API responses are JSON. The dashboard and API are served from the same Worker origin. Except for `/health`, all `/api/*` routes require a valid authenticated workspace session cookie. Unauthenticated requests receive HTTP 401.
+
+## POST /auth/login
+
+Accepts JSON `{ "email": "...", "password": "..." }` and sets a Secure, HttpOnly, SameSite=Strict session cookie. Owner credentials are read from Worker secrets and are never stored in D1. Failed attempts are rate-limited by a hash of the connecting IP.
+
+## GET /auth/me
+
+Returns the authenticated email, role, and workspace name. Requires a valid session.
+
+## POST /auth/logout
+
+Revokes the current server-side session and expires the cookie. Same-origin requests only.
 
 ## GET /health
 
