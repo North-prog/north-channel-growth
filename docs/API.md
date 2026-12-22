@@ -32,7 +32,11 @@ Returns unconnected channels discovered through observed forwards. Results inclu
 
 Returns daily observed forward counts, distinct source posts, and destination-channel counts for the last 7 to 180 days. The optional channel filter includes events where the channel is the source or destination. Dates are grouped in UTC; this is observed activity, not total Telegram activity.
 
-## GET /api/channel?chat_id=<chat_id>\n\nReturns one channel's intelligence profile: connection and forward totals by direction, first/last observed timestamps, strongest source and destination channels, recent observed forwards, and the channel's most propagated source posts. This is based only on forward events visible to the bot.\n\n## GET /api/network?root=<chat_id>&depth=2
+## GET /api/channel?chat_id=<chat_id>
+
+Returns one channel's intelligence profile: connection and forward totals by direction, first/last observed timestamps, strongest source and destination channels, recent observed forwards, and the channel's most propagated source posts. This is based only on forward events visible to the bot.
+
+## GET /api/network?root=<chat_id>&depth=2
 
 Returns a directed neighborhood around a numeric Telegram chat ID. Depth is bounded from 1 to 3. Edges are oriented from the channel where the original post was published to the channel where a forward was observed.
 
@@ -42,13 +46,29 @@ Response fields include `nodes`, `edges`, and a `coverage_note`.
 
 Returns recent individual forward events where the requested channel is either the source or destination. Limit is bounded from 1 to 100.
 
-## GET /api/propagation?channel=<chat_id>&days=30&limit=20\n\nRanks source posts observed during the selected 7–180-day window. Returns distinct destination count, observed forward count, first/last observation timestamps, elapsed observation interval in seconds, and destinations per observed hour. The optional channel filter selects source posts from that channel. Velocity is calculated only when first and last observations differ; it is not publication-to-viral time or a total-reach estimate.\n\n## GET /api/spread?channel=<chat_id>&limit=20
+## GET /api/propagation?channel=<chat_id>&days=30&limit=20
+
+Ranks source posts observed during the selected 7–180-day window. Returns distinct destination count, observed forward count, first/last observation timestamps, elapsed observation interval in seconds, and destinations per observed hour. The optional channel filter selects source posts from that channel. Velocity is calculated only when first and last observations differ; it is not publication-to-viral time or a total-reach estimate.
+
+## GET /api/spread?channel=<chat_id>&limit=20
 
 Ranks source posts by distinct destination channels across all retained observations. The optional channel filter restricts results to source posts from that channel. Limit is bounded from 1 to 100.
 
 Each result includes source channel metadata, source message ID, distinct destination count, observed forward count, and first/last observation timestamps.
 
 When the source channel has a public username, the dashboard constructs a Telegram message link. That link is a convenience and does not guarantee that the post remains publicly available.
+
+## GET /api/content-clusters?days=30&limit=25
+
+Groups newly observed forwards by exact normalized-text SHA-256 fingerprint and returns clusters seen with at least two distinct Telegram source channels. Text is normalized with Unicode NFKC, lowercase conversion, and whitespace collapsing; content shorter than 40 characters is excluded. The response includes source/destination channel counts and first/last observation timestamps. Fingerprints are one-way digests; message text is not returned.
+
+## GET /api/content-cluster?fingerprint=<sha256>&days=30
+
+Returns the ordered forward observations for one fingerprint, including source/destination channel IDs, message IDs, and observation timestamps. This is an observed sequence, not proof of a causal chain: identical text can be independently reposted.
+
+## GET /api/compare?channels=<id1,id2>&days=30
+
+Compares 1–10 numeric channel IDs over a 7–180-day window. Returns inbound/outbound observed forwards, inbound/outbound partner counts, distinct source posts, and total observed forwards. Results represent bot coverage, not audience size, views, or total channel performance.
 
 ## POST /telegram/webhook
 
