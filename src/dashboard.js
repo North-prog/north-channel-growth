@@ -56,7 +56,8 @@ async function load(){
    fetch('/api/network?root='+encodeURIComponent(root)+'&depth='+depth).then(r=>r.json()),
    fetch('/api/overview').then(r=>r.json()),
    fetch('/api/channels').then(r=>r.json()),
-   fetch('/api/spread?channel='+encodeURIComponent(root)+'&limit=10').then(r=>r.json())
+   fetch('/api/spread?channel='+encodeURIComponent(root)+'&limit=10').then(r=>r.json()),
+   fetch('/api/discovery?root='+encodeURIComponent(root)+'&limit=30').then(r=>r.json())
   ]);
   if(!network.ok||!overview.ok||!channels.ok)throw new Error('API response error');
   graphData=network;
@@ -68,6 +69,7 @@ async function load(){
   renderConnections(network.edges);
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
+  renderDiscovery(discovery.candidates||[]);
   drawGraph();
  }catch(e){$('graph-label').textContent='Unable to load network';console.error(e)}
  finally{$('refresh').classList.remove('loading')}
