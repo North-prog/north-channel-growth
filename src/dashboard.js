@@ -36,7 +36,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
  </div>
  <div class="side">
   <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
-  <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div>
+  <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div><div class="panel"><div class="panel-head"><h3>MOST PROPAGATED POSTS</h3><span>Distinct destination channels</span></div><div class="list" id="spread"><div class="empty">No propagation data yet.</div></div></div>
  </div>
 </section>
 <div class="foot"><b>Coverage note:</b> This graph reflects only channel-origin forwards received by the bot in channels where it has access. A missing edge does not mean a forward never happened. Discovered channels are not monitored automatically.</div>
@@ -52,10 +52,11 @@ async function load(){
  if(!/^-?\d+$/.test(root)){alert('Enter a numeric Telegram channel ID.');return}
  $('refresh').classList.add('loading');$('graph-label').textContent='Loading network…';
  try{
-  const [network,overview,channels]=await Promise.all([
+  const [network,overview,channels,spread]=await Promise.all([
    fetch('/api/network?root='+encodeURIComponent(root)+'&depth='+depth).then(r=>r.json()),
    fetch('/api/overview').then(r=>r.json()),
-   fetch('/api/channels').then(r=>r.json())
+   fetch('/api/channels').then(r=>r.json()),
+   fetch('/api/spread?channel='+encodeURIComponent(root)+'&limit=10').then(r=>r.json())
   ]);
   if(!network.ok||!overview.ok||!channels.ok)throw new Error('API response error');
   graphData=network;
@@ -66,6 +67,7 @@ async function load(){
   $('graph-label').textContent=name(network.nodes.find(n=>n.id===root)||{id:root})+' · '+depth+' hops';
   renderConnections(network.edges);
   renderRegistry(channels.channels);
+  renderSpread(spread.posts||[]);
   drawGraph();
  }catch(e){$('graph-label').textContent='Unable to load network';console.error(e)}
  finally{$('refresh').classList.remove('loading')}
@@ -76,6 +78,14 @@ function renderConnections(edges){
 }
 function renderRegistry(channels){
  $('registry').innerHTML=channels.length?channels.slice(0,15).map(c=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(name(c))+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+(c.connected?'CONNECTED':'DISCOVERED')+'</small></div><span class="tag">'+(c.connected?'LIVE':'NODE')+'</span></div>').join(''):'<div class="empty">No channels registered yet.</div>';
+}
+function renderSpread(posts){
+ $('spread').innerHTML=posts.length?posts.map(p=>{
+  const label=(p.source_username?'@'+p.source_username:p.source_title||p.source_chat_id)+' / post '+p.source_message_id;
+  const href=p.source_username?'https://t.me/'+encodeURIComponent(p.source_username)+'/'+p.source_message_id:null;
+  const title=href?'<a href="'+href+'" target="_blank" rel="noopener noreferrer" style="color:#dce8d1;text-decoration:none">'+escapeHtml(label)+'</a>':escapeHtml(label);
+  return '<div class="item"><div class="item-main"><strong>'+title+'</strong><small>'+Number(p.forward_count).toLocaleString()+' observed forwards</small></div><span class="count">'+Number(p.destination_count).toLocaleString()+' ch.</span></div>';
+ }).join(''):'<div class="empty">No propagation data yet.</div>';
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function drawGraph(){
