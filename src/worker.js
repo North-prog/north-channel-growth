@@ -454,6 +454,26 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/workspace" && request.method === "GET") {
+      const [workspace, members] = await Promise.all([
+        env.DB.prepare(`SELECT id, name, created_at FROM workspaces WHERE id = ?`).bind(session.workspaceId).first(),
+        env.DB.prepare(`SELECT email, role, created_at FROM workspace_members WHERE workspace_id = ? ORDER BY created_at ASC`).bind(session.workspaceId).all()
+      ]);
+      return json({ ok: true, workspace, members: members.results ?? [], access_mode: "single-owner-private-beta" });
+    }
+
+    if (url.pathname === "/api/audit" && request.method === "GET") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      const requestedLimit = Number(url.searchParams.get("limit") || 50);
+      const limit = Number.isFinite(requestedLimit) ? Math.min(200, Math.max(1, Math.trunc(requestedLimit))) : 50;
+      const result = await env.DB.prepare(
+        `SELECT actor_email, action, resource_type, resource_id, created_at
+           FROM audit_events WHERE workspace_id = ?
+          ORDER BY created_at DESC LIMIT ?`
+      ).bind(session.workspaceId, limit).all();
+      return json({ ok: true, events: result.results ?? [] });
+    }
+
     if (url.pathname === "/api/overview" && request.method === "GET") {
       const [channelCounts, edgeCounts, forwardCounts] = await Promise.all([
         env.DB.prepare(
