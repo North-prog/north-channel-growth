@@ -157,6 +157,19 @@ async function storeChannelPost(update, env) {
     origin.date
   ).run();
 
+  // Store a one-way fingerprint only for newly recorded channel-origin forwards.
+  if ((eventResult.meta?.changes ?? 0) > 0 && fingerprint && eventResult.meta?.last_row_id) {
+    const normalizedLength = String(post.text ?? post.caption ?? "")
+      .normalize("NFKC")
+      .replace(/\s+/g, " ")
+      .trim().length;
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO forward_content_fingerprints
+        (forward_event_id, fingerprint, normalized_length)
+       VALUES (?, ?, ?)`
+    ).bind(eventResult.meta.last_row_id, fingerprint, normalizedLength).run();
+  }
+
   // Increment the aggregate only when a new forward event was inserted.
   if ((eventResult.meta?.changes ?? 0) > 0) {
     await env.DB.prepare(
