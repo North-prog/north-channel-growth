@@ -43,7 +43,7 @@ Never put secret values in Git.
 - `GET /health` — service health and configured bindings.
 - `POST /telegram/webhook` — authenticated Telegram webhook.
 - `GET /api/overview` — connected/discovered channel, edge and forward totals.
-- `GET /api/channels` — registered channel directory.\n- `GET /api/discovery?root=<chat_id>&limit=50` — unconnected channel candidates ranked by observed forward activity; optional root limits the queue to directly adjacent candidates.\n- `GET /api/channel?chat_id=<chat_id>` — channel intelligence profile with directional metrics, top partners, propagated posts, and recent forwards.
+- `GET /api/channels` — registered channel directory.\n- `GET /api/discovery?root=<chat_id>&limit=50` — unconnected channel candidates ranked by observed forward activity; optional root limits the queue to directly adjacent candidates.\n- `GET /api/channel?chat_id=<chat_id>` — channel intelligence profile with directional metrics, top partners, propagated posts, and recent forwards.\n- `GET /api/activity?channel=<chat_id>&days=30` — daily observed forward activity for a channel, in UTC.
 - `GET /api/network?root=<chat_id>&depth=2` — directed network around a root channel; depth is capped at 3.
 - `GET /api/forwards?channel=<chat_id>&limit=50` — recent observed forwards touching a channel.
 - `GET /api/spread?channel=<chat_id>&limit=20` — source posts ranked by distinct destination channels. The channel filter is optional.
