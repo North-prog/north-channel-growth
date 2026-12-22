@@ -1,0 +1,13 @@
+name = "north-channel-growth"
+main = "src/worker.js"
+compatibility_date = "2026-12-22"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "north-channel-db"
+database_id = "498fa1dc-0fa2-4be3-86d2-ebe076776445"
+migrations_dir = "migrations"
+
+# Configure these as Worker secrets; never put their values in this file:
+# npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
+# npx wrangler secret put BOT_TOKEN
