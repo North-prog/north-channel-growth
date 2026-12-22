@@ -1,0 +1,101 @@
+export const dashboard = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b0f">
+<title>North Channel Growth</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0f;--panel:#11151c;--panel2:#151b24;--line:#252d39;--muted:#8793a3;--text:#edf2f7;--accent:#b9f36b;--cyan:#71d7e8;--orange:#f0b36d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#1d2b2b 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:28px 30px 42px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:22px;gap:20px}.brand{display:flex;align-items:center;gap:13px}.mark{width:38px;height:38px;border:1px solid #536a3e;border-radius:11px;display:grid;place-items:center;color:var(--accent);font-weight:800;font-size:19px;background:#141d13}.brand h1{font-size:17px;letter-spacing:.11em;margin:0;font-weight:750}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}.status{display:flex;align-items:center;gap:8px;color:#b5c2ce;font-size:12px}.dot{width:7px;height:7px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px #b9f36b80}.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:30px 0 24px}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:700}.intro h2{font-size:clamp(25px,4vw,36px);line-height:1.12;letter-spacing:-.04em;margin:9px 0 8px}.intro p{margin:0;color:var(--muted);max-width:650px}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;min-width:190px;outline:none}.field:focus{border-color:#718d4b}.btn{border:1px solid #536b3d;background:var(--accent);color:#10150c;border-radius:9px;padding:10px 15px;font-weight:750}.btn.secondary{background:var(--panel);border-color:var(--line);color:var(--text)}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 16px}.metric,.panel{background:linear-gradient(145deg,#141a22,#0f1319);border:1px solid var(--line);border-radius:13px}.metric{padding:16px 18px}.metric label{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.metric strong{display:block;font-size:27px;letter-spacing:-.04em;margin-top:7px;font-weight:680}.metric small{color:var(--muted);font-size:11px}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,.8fr);gap:14px}.panel-head{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h3{margin:0;font-size:13px;letter-spacing:.04em}.panel-head span{font-size:11px;color:var(--muted)}.graph-wrap{position:relative;min-height:470px;height:min(60vh,650px);background-image:radial-gradient(#303b48 1px,transparent 1px);background-size:22px 22px}.graph-wrap canvas{width:100%;height:100%;display:block}.graph-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:35px;color:var(--muted)}.graph-empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:7px}.side{display:flex;flex-direction:column;gap:14px}.side .panel{min-height:0}.list{padding:6px 16px 12px;max-height:300px;overflow:auto}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid #222a34}.item:last-child{border:0}.item-main{min-width:0}.item-main strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item-main small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.count{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700}.empty{color:var(--muted);padding:20px 4px;font-size:12px}.foot{margin-top:16px;padding:13px 15px;border:1px solid #3b3426;background:#17150f;border-radius:10px;color:#c5b99f;font-size:11px}.foot b{color:var(--orange)}.loading{opacity:.55;pointer-events:none}.tag{border:1px solid var(--line);border-radius:30px;padding:4px 8px;color:var(--muted);font-size:10px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.graph-wrap{height:470px}.intro{align-items:start;flex-direction:column}.controls{width:100%}.field{flex:1}}
+@media(max-width:600px){.shell{padding:18px 14px 28px}.metrics{grid-template-columns:repeat(2,1fr)}.metric{padding:13px}.metric strong{font-size:23px}.side{grid-template-columns:1fr}.top{align-items:flex-start}.status{font-size:10px}.graph-wrap{height:390px;min-height:390px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <div class="brand"><div class="mark">N</div><div><h1>NORTH / CHANNEL GROWTH</h1><p>Telegram forward intelligence</p></div></div>
+ <div class="status"><i class="dot"></i><span>DATA SERVICE CONNECTED</span><span class="tag">MVP / 01</span></div>
+</header>
+<section class="intro">
+ <div><div class="eyebrow">Channel network explorer</div><h2>See how content moves.</h2><p>Map observable channel-to-channel forwards, trace source channels, and explore how posts propagate across the connected network.</p></div>
+ <div class="controls"><input id="root" class="field" value="-1002018874885" aria-label="Root channel ID" placeholder="Telegram channel ID"><select id="depth" class="field" aria-label="Network depth"><option value="1">1 hop</option><option value="2" selected>2 hops</option><option value="3">3 hops</option></select><button id="refresh" class="btn">Refresh network ↗</button></div>
+</section>
+<section class="metrics">
+ <div class="metric"><label>Connected channels</label><strong id="channels">—</strong><small>Channels receiving bot updates</small></div>
+ <div class="metric"><label>Discovered channels</label><strong id="discovered">—</strong><small>Seen as forward sources</small></div>
+ <div class="metric"><label>Observed forwards</label><strong id="forwards">—</strong><small>Unique forwarded posts</small></div>
+ <div class="metric"><label>Network connections</label><strong id="edges">—</strong><small>Directed channel pairs</small></div>
+</section>
+<section class="layout">
+ <div class="panel">
+  <div class="panel-head"><h3>FORWARD NETWORK</h3><span id="graph-label">Starting channel · 2 hops</span></div>
+  <div class="graph-wrap"><canvas id="graph"></canvas><div class="graph-empty" id="graph-empty"><div><strong>Waiting for network data</strong>Once forwards are observed, channel connections will appear here.</div></div></div>
+ </div>
+ <div class="side">
+  <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
+  <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div>
+ </div>
+</section>
+<div class="foot"><b>Coverage note:</b> This graph reflects only channel-origin forwards received by the bot in channels where it has access. A missing edge does not mean a forward never happened. Discovered channels are not monitored automatically.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let graphData=null,resizeObserver;
+function name(n){return n.title|| (n.username?'@'+n.username:n.id)}
+function short(s){return s.length>22?s.slice(0,19)+'…':s}
+function setMetric(id,v){$(id).textContent=Number(v||0).toLocaleString()}
+async function load(){
+ const root=$('root').value.trim(),depth=$('depth').value;
+ if(!/^-?\d+$/.test(root)){alert('Enter a numeric Telegram channel ID.');return}
+ $('refresh').classList.add('loading');$('graph-label').textContent='Loading network…';
+ try{
+  const [network,overview,channels]=await Promise.all([
+   fetch('/api/network?root='+encodeURIComponent(root)+'&depth='+depth).then(r=>r.json()),
+   fetch('/api/overview').then(r=>r.json()),
+   fetch('/api/channels').then(r=>r.json())
+  ]);
+  if(!network.ok||!overview.ok||!channels.ok)throw new Error('API response error');
+  graphData=network;
+  setMetric('channels',overview.connected_channels);
+  setMetric('discovered',overview.discovered_channels);
+  setMetric('forwards',overview.observed_forwards);
+  setMetric('edges',overview.network_connections);
+  $('graph-label').textContent=name(network.nodes.find(n=>n.id===root)||{id:root})+' · '+depth+' hops';
+  renderConnections(network.edges);
+  renderRegistry(channels.channels);
+  drawGraph();
+ }catch(e){$('graph-label').textContent='Unable to load network';console.error(e)}
+ finally{$('refresh').classList.remove('loading')}
+}
+function renderConnections(edges){
+ const sorted=[...edges].sort((a,b)=>b.forward_count-a.forward_count).slice(0,12);
+ $('connections').innerHTML=sorted.length?sorted.map(e=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(e.source_title||e.source_username||e.source_chat_id)+' → '+escapeHtml(e.destination_title||e.destination_username||e.destination_chat_id)+'</strong><small>'+escapeHtml(e.source_chat_id)+' → '+escapeHtml(e.destination_chat_id)+'</small></div><span class="count">'+Number(e.forward_count).toLocaleString()+'</span></div>').join(''):'<div class="empty">No connections recorded yet.</div>';
+}
+function renderRegistry(channels){
+ $('registry').innerHTML=channels.length?channels.slice(0,15).map(c=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(name(c))+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+(c.connected?'CONNECTED':'DISCOVERED')+'</small></div><span class="tag">'+(c.connected?'LIVE':'NODE')+'</span></div>').join(''):'<div class="empty">No channels registered yet.</div>';
+}
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function drawGraph(){
+ const canvas=$('graph'),wrap=canvas.parentElement,ctx=canvas.getContext('2d');
+ const rect=wrap.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);
+ const nodes=graphData?.nodes||[],edges=graphData?.edges||[];
+ if(!nodes.length){$('graph-empty').style.display='grid';return}
+ $('graph-empty').style.display='none';
+ const root=$('root').value.trim(),cx=w/2,cy=h/2;
+ const map=new Map();const others=nodes.filter(n=>n.id!==root);
+ map.set(root,{x:cx,y:cy});
+ others.forEach((n,i)=>{const a=(Math.PI*2*i/Math.max(others.length,1))-.5;const r=Math.min(w,h)*(.27+(i%3)*.07);map.set(n.id,{x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r})});
+ const max=Math.max(1,...edges.map(e=>e.forward_count));
+ edges.forEach(e=>{const a=map.get(e.source_chat_id),b=map.get(e.destination_chat_id);if(!a||!b)return;const weight=1+4*e.forward_count/max;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#7d9d5a';ctx.globalAlpha=.25+.55*e.forward_count/max;ctx.lineWidth=weight;ctx.stroke();ctx.globalAlpha=1;const ang=Math.atan2(b.y-a.y,b.x-a.x);const x=b.x-Math.cos(ang)*19,y=b.y-Math.sin(ang)*19;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-8,-4);ctx.lineTo(-8,4);ctx.closePath();ctx.fillStyle='#b9f36b';ctx.fill();ctx.restore()});
+ nodes.forEach(n=>{const p=map.get(n.id);if(!p)return;const isRoot=n.id===root;ctx.beginPath();ctx.arc(p.x,p.y,isRoot?15:10,0,Math.PI*2);ctx.fillStyle=isRoot?'#b9f36b':'#18232b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=isRoot?'#e1ffb5':'#71d7e8';ctx.stroke();ctx.font=(isRoot?'600 12px':'11px')+' Inter,system-ui';ctx.textAlign='center';ctx.fillStyle=isRoot?'#dfffba':'#cbd5df';ctx.fillText(short(name(n)),p.x,p.y+(isRoot?34:27))});
+}
+$('refresh').addEventListener('click',load);$('depth').addEventListener('change',load);$('root').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+new ResizeObserver(()=>{if(graphData)drawGraph()}).observe($('graph').parentElement);
+load();
+</script>
+</body></html>`;
