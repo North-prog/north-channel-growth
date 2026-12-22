@@ -400,6 +400,38 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/channel" && request.method === "GET") {
+      const chatId = url.searchParams.get("chat_id");
+      if (!chatId || !/^-?\d+$/.test(chatId)) {
+        return json({ ok: false, error: "chat_id must be a Telegram chat ID" }, 400);
+      }
+      const [channel, outbound, inbound, topDestinations, topSources, recent, propagated] = await Promise.all([
+        env.DB.prepare(`SELECT telegram_chat_id, username, title, connected_at FROM channels WHERE telegram_chat_id = ?`).bind(chatId).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS connection_count, COALESCE(SUM(forward_count), 0) AS forward_count, MIN(first_seen_at) AS first_seen_at, MAX(last_seen_at) AS last_seen_at FROM channel_edges WHERE source_chat_id = ?`).bind(chatId).first(),
+        env.DB.prepare(`SELECT COUNT(*) AS connection_count, COALESCE(SUM(forward_count), 0) AS forward_count, MIN(first_seen_at) AS first_seen_at, MAX(last_seen_at) AS last_seen_at FROM channel_edges WHERE destination_chat_id = ?`).bind(chatId).first(),
+        env.DB.prepare(`SELECT destination_chat_id AS chat_id, destination_username AS username, destination_title AS title, forward_count, first_seen_at, last_seen_at FROM channel_edges WHERE source_chat_id = ? ORDER BY forward_count DESC LIMIT 10`).bind(chatId).all(),
+        env.DB.prepare(`SELECT source_chat_id AS chat_id, source_username AS username, source_title AS title, forward_count, first_seen_at, last_seen_at FROM channel_edges WHERE destination_chat_id = ? ORDER BY forward_count DESC LIMIT 10`).bind(chatId).all(),
+        env.DB.prepare(`SELECT source_chat_id, source_username, source_title, source_message_id, destination_chat_id, destination_username, destination_title, destination_message_id, forwarded_at, observed_at FROM forward_events WHERE source_chat_id = ? OR destination_chat_id = ? ORDER BY observed_at DESC LIMIT 20`).bind(chatId, chatId).all(),
+        env.DB.prepare(`SELECT source_message_id, COUNT(DISTINCT destination_chat_id) AS destination_count, COUNT(*) AS forward_count, MIN(observed_at) AS first_observed_at, MAX(observed_at) AS last_observed_at FROM forward_events WHERE source_chat_id = ? GROUP BY source_message_id ORDER BY destination_count DESC, forward_count DESC LIMIT 10`).bind(chatId).all()
+      ]);
+      return json({
+        ok: true,
+        channel: channel ?? { telegram_chat_id: chatId, username: null, title: null, connected_at: null },
+        metrics: {
+          outbound_connections: outbound?.connection_count ?? 0,
+          outbound_forwards: outbound?.forward_count ?? 0,
+          inbound_connections: inbound?.connection_count ?? 0,
+          inbound_forwards: inbound?.forward_count ?? 0,
+          first_observed_at: [outbound?.first_seen_at, inbound?.first_seen_at].filter(Boolean).sort()[0] ?? null,
+          last_observed_at: [outbound?.last_seen_at, inbound?.last_seen_at].filter(Boolean).sort().slice(-1)[0] ?? null
+        },
+        top_destinations: topDestinations.results ?? [],
+        top_sources: topSources.results ?? [],
+        recent_forwards: recent.results ?? [],
+        propagated_posts: propagated.results ?? []
+      });
+    }
+
     if (url.pathname === "/api/network" && request.method === "GET") {
       const root = url.searchParams.get("root");
       const requestedDepth = Number(url.searchParams.get("depth") || 2);
