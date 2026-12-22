@@ -1,0 +1,307 @@
+const json = (data, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+
+function channelOrigin(message) {
+  const origin = message?.forward_origin;
+
+  // Only channel-to-channel provenance is useful for this product.
+  // Do not store user or hidden-user forward origins.
+  if (origin?.type === "channel" && origin.chat?.id != null) {
+    return {
+      chatId: String(origin.chat.id),
+      username: origin.chat.username ?? null,
+      title: origin.chat.title ?? null,
+      messageId: Number.isInteger(origin.message_id) ? origin.message_id : null,
+      date: Number.isInteger(origin.date) ? origin.date : null,
+    };
+  }
+
+  // Compatibility with older Bot API payloads.
+  if (message?.forward_from_chat?.id != null) {
+    return {
+      chatId: String(message.forward_from_chat.id),
+      username: message.forward_from_chat.username ?? null,
+      title: message.forward_from_chat.title ?? null,
+      messageId: Number.isInteger(message.forward_from_message_id)
+        ? message.forward_from_message_id
+        : null,
+      date: Number.isInteger(message.forward_date) ? message.forward_date : null,
+    };
+  }
+
+  return null;
+}
+
+async function registerChannel(db, chat) {
+  if (!chat?.id) return;
+  await db.prepare(
+    `INSERT OR IGNORE INTO channels
+      (telegram_chat_id, username, title, connected_at)
+     VALUES (?, ?, ?, datetime('now'))`
+  ).bind(
+    String(chat.id),
+    chat.username ?? null,
+    chat.title ?? null
+  ).run();
+}
+
+async function storeChannelPost(update, env) {
+  const post = update.channel_post;
+  const destinationId = String(post.chat.id);
+  const origin = channelOrigin(post);
+
+  await registerChannel(env.DB, post.chat);
+
+  // Preserve the existing raw_update field while excluding non-channel
+  // forward-origin identity metadata from the stored copy.
+  const safePost = { ...post };
+  if (post.forward_origin) {
+    safePost.forward_origin = origin
+      ? {
+          type: "channel",
+          chat: {
+            id: Number(origin.chatId),
+            username: origin.username,
+            title: origin.title,
+          },
+          message_id: origin.messageId,
+          date: origin.date,
+        }
+      : { type: post.forward_origin.type ?? "other" };
+  }
+  const safeUpdate = { ...update, channel_post: safePost };
+
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO channel_posts
+      (telegram_chat_id, message_id, post_date, text, raw_update)
+     VALUES (?, ?, ?, ?, ?)`
+  ).bind(
+    destinationId,
+    post.message_id,
+    post.date ?? null,
+    post.text ?? post.caption ?? null,
+    JSON.stringify(safeUpdate)
+  ).run();
+
+  if (!origin || origin.chatId === destinationId) return;
+
+  // A forward is an observed directed content edge:
+  // origin/source channel -> channel where this post appeared.
+  await registerChannel(env.DB, {
+    id: origin.chatId,
+    username: origin.username,
+    title: origin.title,
+  });
+
+  const eventResult = await env.DB.prepare(
+    `INSERT OR IGNORE INTO forward_events
+      (source_chat_id, source_username, source_title, source_message_id,
+       destination_chat_id, destination_username, destination_title,
+       destination_message_id, forwarded_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    origin.chatId,
+    origin.username,
+    origin.title,
+    origin.messageId ?? 0,
+    destinationId,
+    post.chat.username ?? null,
+    post.chat.title ?? null,
+    post.message_id,
+    origin.date
+  ).run();
+
+  // Increment the aggregate only when a new forward event was inserted.
+  if ((eventResult.meta?.changes ?? 0) > 0) {
+    await env.DB.prepare(
+      `INSERT INTO channel_edges
+        (source_chat_id, source_username, source_title,
+         destination_chat_id, destination_username, destination_title,
+         forward_count, first_seen_at, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, 1, datetime('now'), datetime('now'))
+       ON CONFLICT(source_chat_id, destination_chat_id) DO UPDATE SET
+         source_username = COALESCE(excluded.source_username, channel_edges.source_username),
+         source_title = COALESCE(excluded.source_title, channel_edges.source_title),
+         destination_username = COALESCE(excluded.destination_username, channel_edges.destination_username),
+         destination_title = COALESCE(excluded.destination_title, channel_edges.destination_title),
+         forward_count = channel_edges.forward_count + 1,
+         last_seen_at = datetime('now')`
+    ).bind(
+      origin.chatId,
+      origin.username,
+      origin.title,
+      destinationId,
+      post.chat.username ?? null,
+      post.chat.title ?? null
+    ).run();
+  }
+}
+
+async function getNetwork(db, root, depth) {
+  const result = await db.prepare(
+    `SELECT source_chat_id, source_username, source_title,
+            destination_chat_id, destination_username, destination_title,
+            forward_count, first_seen_at, last_seen_at
+       FROM channel_edges
+      ORDER BY forward_count DESC
+      LIMIT 1000`
+  ).all();
+
+  const edges = result.results ?? [];
+  const visited = new Set([root]);
+  let frontier = new Set([root]);
+  const selected = [];
+
+  for (let level = 0; level < depth && frontier.size; level += 1) {
+    const next = new Set();
+    for (const edge of edges) {
+      if (frontier.has(edge.source_chat_id) || frontier.has(edge.destination_chat_id)) {
+        selected.push({ ...edge, depth: level + 1 });
+        if (!visited.has(edge.source_chat_id)) {
+          visited.add(edge.source_chat_id);
+          next.add(edge.source_chat_id);
+        }
+        if (!visited.has(edge.destination_chat_id)) {
+          visited.add(edge.destination_chat_id);
+          next.add(edge.destination_chat_id);
+        }
+      }
+    }
+    frontier = next;
+  }
+
+  const unique = new Map();
+  for (const edge of selected) {
+    unique.set(`${edge.source_chat_id}:${edge.destination_chat_id}`, edge);
+  }
+
+  const nodes = new Map();
+  for (const edge of unique.values()) {
+    nodes.set(edge.source_chat_id, {
+      id: edge.source_chat_id,
+      username: edge.source_username,
+      title: edge.source_title,
+    });
+    nodes.set(edge.destination_chat_id, {
+      id: edge.destination_chat_id,
+      username: edge.destination_username,
+      title: edge.destination_title,
+    });
+  }
+
+  return {
+    root,
+    depth,
+    nodes: [...nodes.values()],
+    edges: [...unique.values()],
+    coverage_note:
+      "Only channel-origin forwards observed by this bot in connected channels are represented. Missing edges do not imply no relationship.",
+  };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Bot-Api-Secret-Token",
+        },
+      });
+    }
+
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({
+        ok: true,
+        service: "north-channel-growth",
+        database: Boolean(env.DB),
+        webhookSecretConfigured: Boolean(env.TELEGRAM_WEBHOOK_SECRET),
+      });
+    }
+
+    if (url.pathname === "/telegram/webhook" && request.method === "POST") {
+      if (!env.TELEGRAM_WEBHOOK_SECRET) {
+        return json({ ok: false, error: "webhook secret not configured" }, 503);
+      }
+
+      if (
+        request.headers.get("X-Telegram-Bot-Api-Secret-Token") !==
+        env.TELEGRAM_WEBHOOK_SECRET
+      ) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+
+      let update;
+      try {
+        update = await request.json();
+      } catch {
+        return json({ ok: false, error: "invalid JSON" }, 400);
+      }
+
+      try {
+        if (update.channel_post?.chat?.id != null) {
+          await storeChannelPost(update, env);
+        }
+
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO webhook_events (update_id, event_type)
+           VALUES (?, ?)`
+        ).bind(
+          update.update_id ?? null,
+          update.channel_post ? "channel_post" : "other"
+        ).run();
+
+        return json({ ok: true });
+      } catch (error) {
+        console.error("Webhook processing failed", error);
+        return json({ ok: false, error: "webhook processing failed" }, 500);
+      }
+    }
+
+    if (url.pathname === "/api/network" && request.method === "GET") {
+      const root = url.searchParams.get("root");
+      const depth = Math.min(3, Math.max(1, Number(url.searchParams.get("depth") || 2)));
+      if (!root || !/^-?\d+$/.test(root)) {
+        return json({ ok: false, error: "root must be a Telegram chat ID" }, 400);
+      }
+      const network = await getNetwork(env.DB, root, depth);
+      return json({ ok: true, ...network });
+    }
+
+    if (url.pathname === "/api/forwards" && request.method === "GET") {
+      const channel = url.searchParams.get("channel");
+      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
+      if (!channel || !/^-?\d+$/.test(channel)) {
+        return json({ ok: false, error: "channel must be a Telegram chat ID" }, 400);
+      }
+
+      const result = await env.DB.prepare(
+        `SELECT source_chat_id, source_username, source_title, source_message_id,
+                destination_chat_id, destination_username, destination_title,
+                destination_message_id, forwarded_at, observed_at
+           FROM forward_events
+          WHERE source_chat_id = ? OR destination_chat_id = ?
+          ORDER BY observed_at DESC
+          LIMIT ?`
+      ).bind(channel, channel, limit).all();
+
+      return json({
+        ok: true,
+        channel,
+        forwards: result.results ?? [],
+      });
+    }
+
+    return new Response("Not Found", { status: 404 });
+  },
+};
