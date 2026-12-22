@@ -7,6 +7,15 @@ const json = (data, status = 200) =>
     },
   });
 
+async function verifyToken(provided, expected) {
+  const encoder = new TextEncoder();
+  const [providedHash, expectedHash] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(provided)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
+  ]);
+  return crypto.subtle.timingSafeEqual(providedHash, expectedHash);
+}
+
 function channelOrigin(message) {
   const origin = message?.forward_origin;
 
@@ -234,10 +243,8 @@ export default {
         return json({ ok: false, error: "webhook secret not configured" }, 503);
       }
 
-      if (
-        request.headers.get("X-Telegram-Bot-Api-Secret-Token") !==
-        env.TELEGRAM_WEBHOOK_SECRET
-      ) {
+      const providedSecret = request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
+      if (!(await verifyToken(providedSecret, env.TELEGRAM_WEBHOOK_SECRET))) {
         return new Response("Unauthorized", { status: 401 });
       }
 
@@ -270,7 +277,10 @@ export default {
 
     if (url.pathname === "/api/network" && request.method === "GET") {
       const root = url.searchParams.get("root");
-      const depth = Math.min(3, Math.max(1, Number(url.searchParams.get("depth") || 2)));
+      const requestedDepth = Number(url.searchParams.get("depth") || 2);
+      const depth = Number.isFinite(requestedDepth)
+        ? Math.min(3, Math.max(1, Math.trunc(requestedDepth)))
+        : 2;
       if (!root || !/^-?\d+$/.test(root)) {
         return json({ ok: false, error: "root must be a Telegram chat ID" }, 400);
       }
@@ -280,7 +290,10 @@ export default {
 
     if (url.pathname === "/api/forwards" && request.method === "GET") {
       const channel = url.searchParams.get("channel");
-      const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
+      const requestedLimit = Number(url.searchParams.get("limit") || 50);
+      const limit = Number.isFinite(requestedLimit)
+        ? Math.min(100, Math.max(1, Math.trunc(requestedLimit)))
+        : 50;
       if (!channel || !/^-?\d+$/.test(channel)) {
         return json({ ok: false, error: "channel must be a Telegram chat ID" }, 400);
       }
