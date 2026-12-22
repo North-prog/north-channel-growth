@@ -42,9 +42,9 @@ Response fields include `nodes`, `edges`, and a `coverage_note`.
 
 Returns recent individual forward events where the requested channel is either the source or destination. Limit is bounded from 1 to 100.
 
-## GET /api/spread?channel=<chat_id>&limit=20
+## GET /api/propagation?channel=<chat_id>&days=30&limit=20\n\nRanks source posts observed during the selected 7–180-day window. Returns distinct destination count, observed forward count, first/last observation timestamps, elapsed observation interval in seconds, and destinations per observed hour. The optional channel filter selects source posts from that channel. Velocity is calculated only when first and last observations differ; it is not publication-to-viral time or a total-reach estimate.\n\n## GET /api/spread?channel=<chat_id>&limit=20
 
-Ranks source posts by distinct destination channels. The optional channel filter restricts results to source posts from that channel. Limit is bounded from 1 to 100.
+Ranks source posts by distinct destination channels across all retained observations. The optional channel filter restricts results to source posts from that channel. Limit is bounded from 1 to 100.
 
 Each result includes source channel metadata, source message ID, distinct destination count, observed forward count, and first/last observation timestamps.
 
