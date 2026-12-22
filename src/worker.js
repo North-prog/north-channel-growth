@@ -75,6 +75,58 @@ async function registerChannel(db, chat, connected = false) {
   ).run();
 }
 
+const SESSION_COOKIE = "north_session";
+const SESSION_SECONDS = 7 * 24 * 60 * 60;
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function randomToken(bytes = 32) {
+  const data = crypto.getRandomValues(new Uint8Array(bytes));
+  return [...data].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function cookieValue(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+  const part = cookie.split(";").map((v) => v.trim()).find((v) => v.startsWith(name + "="));
+  return part ? decodeURIComponent(part.slice(name.length + 1)) : null;
+}
+
+function sessionCookie(token, maxAge = SESSION_SECONDS) {
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Max-Age=${maxAge}; Path=/; HttpOnly; Secure; SameSite=Strict`;
+}
+
+async function getSession(request, db) {
+  const token = cookieValue(request, SESSION_COOKIE);
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const tokenHash = await sha256Hex(token);
+  const row = await db.prepare(
+    `SELECT s.email, s.workspace_id, u.email AS user_email, wm.role, w.name AS workspace_name
+       FROM sessions s
+       JOIN users u ON u.email = s.email
+       JOIN workspace_members wm ON wm.email = s.email AND wm.workspace_id = s.workspace_id
+       JOIN workspaces w ON w.id = s.workspace_id
+      WHERE s.token_hash = ? AND s.revoked_at IS NULL
+        AND s.expires_at > datetime('now')`
+  ).bind(tokenHash).first();
+  if (!row) return null;
+  return { email: row.email, workspaceId: row.workspace_id, role: row.role, workspaceName: row.workspace_name, tokenHash };
+}
+
+function authRequired() {
+  return json({ ok: false, error: "authentication_required" }, 401);
+}
+
+async function writeAudit(db, session, action, request, resourceType = "workspace", resourceId = null) {
+  const ipHash = await sha256Hex(request.headers.get("CF-Connecting-IP") || "unknown");
+  await db.prepare(
+    `INSERT INTO audit_events (workspace_id, actor_email, action, resource_type, resource_id, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).bind(session.workspaceId, session.email, action, resourceType, resourceId, ipHash).run();
+}
+
 async function contentFingerprint(post) {
   const raw = post?.text ?? post?.caption ?? "";
   const normalized = String(raw)
@@ -258,7 +310,10 @@ async function getNetwork(db, root, depth) {
   };
 }
 
-export default {
+const LOGIN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>North Channel Growth · Sign in</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b1117;color:#e8eef3;font:15px Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px}.card{width:min(420px,100%);background:#111c25;border:1px solid #263744;border-radius:18px;padding:30px;box-shadow:0 24px 80px #0007}.mark{color:#b9f36b;font-size:12px;letter-spacing:.18em;font-weight:800}h1{font-size:25px;margin:12px 0 6px}p{color:#9eacb8;line-height:1.55}.field{width:100%;margin:8px 0 14px;padding:13px;border-radius:9px;border:1px solid #344652;background:#0b141b;color:#fff;font:inherit}label{font-size:12px;color:#c5d0d8}button{width:100%;padding:13px;border:0;border-radius:9px;background:#b9f36b;color:#14200c;font-weight:800;cursor:pointer}button:disabled{opacity:.6}#error{color:#ff9d9d;min-height:22px;font-size:13px}.note{font-size:12px;margin-top:22px;color:#788995}</style></head><body><main class="card"><div class="mark">NORTH / INTELLIGENCE</div><h1>Sign in</h1><p>Private workspace access. Your session is encrypted and expires automatically.</p><form id="login"><label for="email">WORKSPACE EMAIL</label><input class="field" id="email" type="email" autocomplete="username" required><label for="password">PASSWORD</label><input class="field" id="password" type="password" autocomplete="current-password" required><button id="submit" type="submit">CONTINUE</button></form><div id="error" role="alert"></div><div class="note">Invite-only private beta · North Channel Growth</div></main><script>
+document.querySelector('#login').addEventListener('submit',async e=>{e.preventDefault();const b=document.querySelector('#submit'),err=document.querySelector('#error');b.disabled=true;b.textContent='SIGNING IN';err.textContent='';try{const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Sign-in failed');location.replace('/')}catch(x){err.textContent=x.message||'Unable to sign in'}finally{b.disabled=false;b.textContent='CONTINUE'}});
+</script></body></html>`;\n\nexport default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
@@ -273,14 +328,83 @@ export default {
       });
     }
 
-    if ((url.pathname === "/" || url.pathname === "/dashboard") && request.method === "GET") {
-      return new Response(dashboard, {
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store",
-          "X-Content-Type-Options": "nosniff",
-          "Referrer-Policy": "strict-origin-when-cross-origin",
-        },
+    if (url.pathname === "/auth/login" && request.method === "POST") {
+      const origin = request.headers.get("Origin");
+      if (origin && origin !== url.origin) return json({ ok: false, error: "invalid_origin" }, 403);
+      if (!env.NORTH_ADMIN_EMAIL || !env.NORTH_ADMIN_PASSWORD) {
+        return json({ ok: false, error: "owner_credentials_not_configured" }, 503);
+      }
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const ipHash = await sha256Hex(request.headers.get("CF-Connecting-IP") || "unknown");
+      const attempts = await env.DB.prepare(
+        `SELECT COUNT(*) AS count FROM login_attempts
+          WHERE ip_hash = ? AND attempted_at >= datetime('now', '-15 minutes') AND success = 0`
+      ).bind(ipHash).first();
+      if ((attempts?.count ?? 0) >= 5) return json({ ok: false, error: "too_many_attempts" }, 429);
+      const emailOk = await verifyToken(email, String(env.NORTH_ADMIN_EMAIL).trim().toLowerCase());
+      const passwordOk = await verifyToken(password, String(env.NORTH_ADMIN_PASSWORD));
+      const valid = emailOk && passwordOk;
+      await env.DB.prepare(
+        `INSERT INTO login_attempts (email, ip_hash, success) VALUES (?, ?, ?)`
+      ).bind(email.slice(0, 254), ipHash, valid ? 1 : 0).run();
+      if (!valid) {
+        await env.DB.prepare(`INSERT INTO audit_events (workspace_id, actor_email, action, resource_type, ip_hash) VALUES ('north-private', ?, 'login_failed', 'auth', ?)`)
+          .bind(email.slice(0, 254) || "unknown", ipHash).run();
+        return json({ ok: false, error: "invalid_credentials" }, 401);
+      }
+      await env.DB.prepare(`INSERT OR IGNORE INTO users (email) VALUES (?)`).bind(email).run();
+      await env.DB.prepare(`INSERT OR IGNORE INTO workspaces (id, name) VALUES ('north-private', 'North Private Workspace')`).run();
+      await env.DB.prepare(`INSERT OR IGNORE INTO workspace_members (workspace_id, email, role) VALUES ('north-private', ?, 'owner')`).bind(email).run();
+      const token = randomToken();
+      const tokenHash = await sha256Hex(token);
+      await env.DB.prepare(
+        `INSERT INTO sessions (token_hash, email, workspace_id, expires_at)
+         VALUES (?, ?, 'north-private', datetime('now', '+7 days'))`
+      ).bind(tokenHash, email).run();
+      const session = { email, workspaceId: "north-private" };
+      await writeAudit(env.DB, session, "login_success", request, "auth", email);
+      await env.DB.prepare(`DELETE FROM login_attempts WHERE attempted_at < datetime('now', '-1 day')`).run();
+      return new Response(JSON.stringify({ ok: true, email, workspace: "North Private Workspace" }), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": sessionCookie(token) }
+      });
+    }
+
+    if (url.pathname === "/auth/logout" && request.method === "POST") {
+      const session = await getSession(request, env.DB);
+      if (session) {
+        await env.DB.prepare(`UPDATE sessions SET revoked_at = datetime('now') WHERE token_hash = ?`).bind(session.tokenHash).run();
+        await writeAudit(env.DB, session, "logout", request, "auth", session.email);
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": sessionCookie("", 0) }
+      });
+    }
+
+    if (url.pathname === "/auth/me" && request.method === "GET") {
+      const session = await getSession(request, env.DB);
+      if (!session) return authRequired();
+      return json({ ok: true, email: session.email, role: session.role, workspace: session.workspaceName });
+    }
+
+    const isDashboard = (url.pathname === "/" || url.pathname === "/dashboard") && request.method === "GET";
+    const isApi = url.pathname.startsWith("/api/");
+    const session = (isDashboard || isApi) ? await getSession(request, env.DB) : null;
+    if (isDashboard && !session) {
+      return new Response(LOGIN_HTML, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" }
+      });
+    }
+    if (isApi && !session) return authRequired();
+    if (session && isApi) {
+      await env.DB.prepare(`UPDATE sessions SET last_seen_at = datetime('now') WHERE token_hash = ?`).bind(session.tokenHash).run();
+    }
+    if (isDashboard && session) {
+      return new Response(dashboard.replace("</body>", '<script>fetch("/auth/me").then(r=>r.json()).then(u=>{if(u.ok){const b=document.createElement("button");b.textContent="SIGN OUT · "+u.email;b.className="btn";b.style.cssText="position:fixed;right:18px;top:18px;z-index:99";b.onclick=async()=>{await fetch("/auth/logout",{method:"POST"});location.replace("/")};document.body.appendChild(b)}})</script></body>'), {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" }
       });
     }
 
