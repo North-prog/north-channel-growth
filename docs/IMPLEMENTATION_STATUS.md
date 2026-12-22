@@ -12,7 +12,7 @@
 - Existing captured posts were retained; no existing rows were deleted.
 - Dashboard is served at `/` and `/dashboard`.
 - Dashboard includes network visualization, adjustable hop depth, connected/discovered channel counts, strongest observed connections, channel registry, and most-propagated-post ranking.
-- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/forwards`, and `/api/spread`.
+- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/forwards`, `/api/spread`, and `/api/discovery`.\n- Discovery queue ranks unconnected channels by observed inbound/outbound forward activity and can be scoped to channels directly adjacent to a selected root.\n- Dashboard discovery candidates include an Explore action to pivot the graph root to a discovered channel.
 
 ## Data collection boundaries
 
@@ -25,7 +25,7 @@
 ## Not yet implemented
 
 - Authenticated dashboard and user/workspace accounts.
-- Explicit channel-owner consent and connection workflow.
+- Explicit channel-owner consent and connection workflow. The discovery queue does not itself grant access; an administrator must add the bot to a channel.
 - SaaS tenant isolation and billing.
 - Historical import/backfill from authorized data exports.
 - Public channel discovery crawler.
