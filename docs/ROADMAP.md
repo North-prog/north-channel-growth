@@ -18,12 +18,12 @@
 - Coverage and data-quality notices.
 - BFS network lookup scoped to the selected root instead of scanning a global edge sample.
 
-## Next — Phase 3: Discovery operations
+## In progress — Phase 3: Discovery operations
 
 - Explicit channel connection workflow and consent record.
-- Discovered-channel review queue.
-- Connection health and last-update timestamps.
-- Incremental graph expansion in both directions.
+- Discovered-channel review queue ranked by observed forwards, with root-adjacent filtering and one-click graph exploration.
+- Derived first/last-seen timestamps and inbound/outbound connection counts for discovered candidates.
+- Incremental graph expansion in both directions through the discovery queue.
 - Date-window filtering and export.
 
 ## Phase 4 — Content propagation analytics
