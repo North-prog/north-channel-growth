@@ -12,7 +12,17 @@
 - Existing captured posts were retained; no existing rows were deleted.
 - Dashboard is served at `/` and `/dashboard`.
 - Dashboard includes network visualization, adjustable hop depth, connected/discovered channel counts, strongest observed connections, channel registry, and most-propagated-post ranking.
-- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, and `/api/propagation`.\n- Channel profiles include daily activity timelines and directional source/destination metrics.\n- Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.\n- Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.\n- Discovery queue ranks unconnected channels by observed inbound/outbound forward activity and can be scoped to channels directly adjacent to a selected root.\n- Dashboard discovery candidates include an Explore action to pivot the graph root to a discovered channel.
+- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, `/api/propagation`, `/api/content-clusters`, `/api/content-cluster`, and `/api/compare`.
+- New forwards store one-way SHA-256 fingerprints of normalized substantive text; raw text is not returned by cluster APIs.
+- Repeated-content clusters require exact normalized-text matches across at least two distinct source channels.
+- Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
+- Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
+- D1 migration `0002_content_fingerprints.sql` creates the fingerprint index.
+- Channel profiles include daily activity timelines and directional source/destination metrics.
+- Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
+- Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
+- Discovery queue ranks unconnected channels by observed inbound/outbound forward activity and can be scoped to channels directly adjacent to a selected root.
+- Dashboard discovery candidates include an Explore action to pivot the graph root to a discovered channel.
 
 ## Data collection boundaries
 
@@ -29,8 +39,9 @@
 - SaaS tenant isolation and billing.
 - Historical import/backfill from authorized data exports.
 - Public channel discovery crawler.
-- Cross-channel propagation sequence reconstruction and repeated-post clustering.\n- Comparative channel performance over equivalent windows.\n- CSV export and export/data-retention controls.
-- Export and data-retention controls.
+- Fuzzy matching for edited content and media-only posts.
+- Strong causal multi-hop lineage reconstruction beyond available Telegram provenance.
+- CSV export and export/data-retention controls.
 
 ## Validation status
 
