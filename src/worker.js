@@ -15,7 +15,11 @@ async function verifyToken(provided, expected) {
     crypto.subtle.digest("SHA-256", encoder.encode(provided)),
     crypto.subtle.digest("SHA-256", encoder.encode(expected)),
   ]);
-  return crypto.subtle.timingSafeEqual(providedHash, expectedHash);
+  const a = new Uint8Array(providedHash);
+  const b = new Uint8Array(expectedHash);
+  let difference = 0;
+  for (let i = 0; i < a.length; i += 1) difference |= a[i] ^ b[i];
+  return difference === 0;
 }
 
 function channelOrigin(message) {
