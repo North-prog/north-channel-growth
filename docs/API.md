@@ -14,6 +14,14 @@ Returns the authenticated email, role, and workspace name. Requires a valid sess
 
 Revokes the current server-side session and expires the cookie. Same-origin requests only.
 
+## GET /api/workspace
+
+Returns the authenticated workspace, its members and assigned roles. The current deployment provisions one owner-only workspace.
+
+## GET /api/audit?limit=50
+
+Returns recent workspace audit events. Restricted to owner and admin roles; limit is bounded from 1 to 200.
+
 ## GET /health
 
 Returns Worker/database configuration status. It does not expose secret values.
