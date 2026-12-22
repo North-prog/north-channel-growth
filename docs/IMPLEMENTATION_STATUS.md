@@ -29,7 +29,7 @@
 - SaaS tenant isolation and billing.
 - Historical import/backfill from authorized data exports.
 - Public channel discovery crawler.
-- Time-window analytics and propagation velocity.
+- Propagation velocity comparisons and CSV export.
 - Export and data-retention controls.
 
 ## Validation status
