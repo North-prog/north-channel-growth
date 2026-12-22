@@ -503,6 +503,53 @@ export default {
       return json({ ok: true, channel: channel ?? null, posts: result.results ?? [] });
     }
 
+    if (url.pathname === "/api/propagation" && request.method === "GET") {
+      const channel = url.searchParams.get("channel");
+      const requestedDays = Number(url.searchParams.get("days") || 30);
+      const days = Number.isFinite(requestedDays)
+        ? Math.min(180, Math.max(7, Math.trunc(requestedDays)))
+        : 30;
+      const requestedLimit = Number(url.searchParams.get("limit") || 20);
+      const limit = Number.isFinite(requestedLimit)
+        ? Math.min(100, Math.max(1, Math.trunc(requestedLimit)))
+        : 20;
+      if (channel && !/^-?\\d+$/.test(channel)) {
+        return json({ ok: false, error: "channel must be a Telegram chat ID" }, 400);
+      }
+      const channelFilter = channel ? "AND source_chat_id = ?" : "";
+      const params = channel ? [`-${days} days`, channel, limit] : [`-${days} days`, limit];
+      const result = await env.DB.prepare(
+        `SELECT source_chat_id, source_username, source_title, source_message_id,
+                COUNT(DISTINCT destination_chat_id) AS destination_count,
+                COUNT(*) AS forward_count,
+                MIN(observed_at) AS first_observed_at,
+                MAX(observed_at) AS last_observed_at,
+                MAX(0, CAST((julianday(MAX(observed_at)) - julianday(MIN(observed_at))) * 86400 AS INTEGER)) AS spread_seconds,
+                CASE
+                  WHEN julianday(MAX(observed_at)) > julianday(MIN(observed_at))
+                  THEN ROUND(
+                    COUNT(DISTINCT destination_chat_id) /
+                    ((julianday(MAX(observed_at)) - julianday(MIN(observed_at))) * 24.0),
+                    2
+                  )
+                  ELSE NULL
+                END AS destinations_per_hour
+           FROM forward_events
+          WHERE observed_at >= datetime('now', ?)
+            ${channelFilter}
+          GROUP BY source_chat_id, source_message_id
+          ORDER BY destination_count DESC, destinations_per_hour DESC, forward_count DESC, last_observed_at DESC
+          LIMIT ?`
+      ).bind(...params).all();
+      return json({
+        ok: true,
+        channel: channel ?? null,
+        days,
+        posts: result.results ?? [],
+        metric_note: "Propagation speed uses the interval between first and last bot observation, not the original publication time or total Telegram reach."
+      });
+    }
+
     if (url.pathname === "/api/forwards" && request.method === "GET") {
       const channel = url.searchParams.get("channel");
       const requestedLimit = Number(url.searchParams.get("limit") || 50);
