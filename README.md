@@ -22,6 +22,18 @@ The Worker serves the dashboard at:
 
 The dashboard includes a network explorer, adjustable hop depth, connected/discovered channel counts, a root-adjacent discovery queue with one-click graph exploration, strongest observed connections, a channel registry, channel intelligence profiles, a most-propagated-posts panel, repeated-content cluster traces, and channel comparison.
 
+## Private beta access
+
+The dashboard and every `/api/*` endpoint require an authenticated session. Telegram's webhook and the non-sensitive health endpoint remain public for platform operation.
+
+The first release is **single-owner, invite-only private beta**. It creates a private workspace for the configured owner; the schema includes workspace membership roles, sessions and audit events, but self-service signup, invitations, and multi-tenant data isolation are not yet enabled. Do not onboard external customers until those controls are implemented and reviewed.
+
+Required Worker secrets:
+- `NORTH_ADMIN_EMAIL` — owner login email.
+- `NORTH_ADMIN_PASSWORD` — strong owner password (use a unique password of at least 20 characters).
+
+Sessions use random opaque tokens stored only as SHA-256 hashes in D1, HttpOnly/Secure/SameSite=Strict cookies, seven-day expiry, server-side revocation, same-origin login/logout checks, and IP-hash-based login throttling. Passwords are never stored in D1 or Git.
+
 ## Deployment
 
 Worker: [north-channel-growth](https://north-channel-growth.northprog.workers.dev)
@@ -34,7 +46,7 @@ Stack:
 Existing bindings and secrets:
 - D1 binding: `DB`
 - Secret: `TELEGRAM_WEBHOOK_SECRET`
-- Secret: `BOT_TOKEN` (reserved for future Bot API operations)
+- Secret: `BOT_TOKEN` (reserved for future Bot API operations)\n- Secrets: `NORTH_ADMIN_EMAIL`, `NORTH_ADMIN_PASSWORD` (required for dashboard login)
 
 Never put secret values in Git.
 
