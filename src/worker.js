@@ -340,7 +340,7 @@ export default {
       const limit = Number.isFinite(requestedLimit)
         ? Math.min(200, Math.max(1, Math.trunc(requestedLimit)))
         : 50;
-      if (root && !/^-?\\d+$/.test(root)) {
+      if (root && !/^-?\d+$/.test(root)) {
         return json({ ok: false, error: "root must be a Telegram chat ID" }, 400);
       }
 
