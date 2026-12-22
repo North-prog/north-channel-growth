@@ -1,0 +1,15 @@
+{
+  "name": "north-channel-growth",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrations:local": "wrangler d1 migrations apply north-channel-db --local",
+    "db:migrations:remote": "wrangler d1 migrations apply north-channel-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
