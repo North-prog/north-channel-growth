@@ -47,16 +47,25 @@ function channelOrigin(message) {
   return null;
 }
 
-async function registerChannel(db, chat) {
+async function registerChannel(db, chat, connected = false) {
   if (!chat?.id) return;
   await db.prepare(
-    `INSERT OR IGNORE INTO channels
+    `INSERT INTO channels
       (telegram_chat_id, username, title, connected_at)
-     VALUES (?, ?, ?, datetime('now'))`
+     VALUES (?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END)
+     ON CONFLICT(telegram_chat_id) DO UPDATE SET
+       username = COALESCE(excluded.username, channels.username),
+       title = COALESCE(excluded.title, channels.title),
+       connected_at = CASE
+         WHEN ? = 1 THEN COALESCE(channels.connected_at, datetime('now'))
+         ELSE channels.connected_at
+       END`
   ).bind(
     String(chat.id),
     chat.username ?? null,
-    chat.title ?? null
+    chat.title ?? null,
+    connected ? 1 : 0,
+    connected ? 1 : 0
   ).run();
 }
 
@@ -65,7 +74,7 @@ async function storeChannelPost(update, env) {
   const destinationId = String(post.chat.id);
   const origin = channelOrigin(post);
 
-  await registerChannel(env.DB, post.chat);
+  await registerChannel(env.DB, post.chat, true);
 
   // Preserve the existing raw_update field while excluding non-channel
   // forward-origin identity metadata from the stored copy.
@@ -106,7 +115,7 @@ async function storeChannelPost(update, env) {
     id: origin.chatId,
     username: origin.username,
     title: origin.title,
-  });
+  }, false);
 
   const eventResult = await env.DB.prepare(
     `INSERT OR IGNORE INTO forward_events
