@@ -24,6 +24,16 @@
 - Discovery queue ranks unconnected channels by observed inbound/outbound forward activity and can be scoped to channels directly adjacent to a selected root.
 - Dashboard discovery candidates include an Explore action to pivot the graph root to a discovered channel.
 
+## Private-beta security foundation
+
+- Dashboard and all analytics API routes are session-protected; webhook and health remain public by design.
+- Added D1 tables for workspaces, users, workspace roles, sessions, login throttling, and audit events.
+- Applied migration `0003_private_workspace_auth.sql` to production D1.
+- Owner login is invite-only and configured through Worker secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD`.
+- Sessions use hashed opaque tokens, seven-day expiry, Secure/HttpOnly/SameSite=Strict cookies, and server-side revocation.
+- Login/logout events are audited; login attempts are rate-limited by hashed client IP.
+- No external signup or invitations are enabled.
+
 ## Data collection boundaries
 
 - New qualifying forwards are recorded only when Telegram delivers a channel-post update to the bot.
@@ -45,4 +55,4 @@
 
 ## Validation status
 
-Per the current project instruction, no tests, live endpoint checks, or Telegram test messages were run during this increment. The deployment was accepted by the Cloudflare API; runtime behavior remains unverified until testing is authorized.
+Per the current project instruction, no tests, live endpoint checks, or Telegram test messages were run during this increment. The database migration was applied successfully; the updated Worker deployment and runtime login flow remain pending validation.
