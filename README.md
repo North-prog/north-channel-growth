@@ -46,7 +46,8 @@ Stack:
 Existing bindings and secrets:
 - D1 binding: `DB`
 - Secret: `TELEGRAM_WEBHOOK_SECRET`
-- Secret: `BOT_TOKEN` (reserved for future Bot API operations)\n- Secrets: `NORTH_ADMIN_EMAIL`, `NORTH_ADMIN_PASSWORD` (required for dashboard login)
+- Secret: `BOT_TOKEN` (reserved for future Bot API operations)
+- Secrets: `NORTH_ADMIN_EMAIL`, `NORTH_ADMIN_PASSWORD` (required for dashboard login)
 
 Never put secret values in Git.
 
