@@ -193,7 +193,7 @@ $('content-clusters').addEventListener('click',async e=>{
 $('cluster-days').addEventListener('change',load);
 async function compareChannels(){
  const ids=$('compare-channels').value.split(',').map(x=>x.trim()).filter(Boolean);
- if(!ids.length||ids.length>10||ids.some(x=>! /^-?\\d+$/.test(x))){$('compare-results').innerHTML='<div class="empty">Enter 1–10 numeric Telegram chat IDs separated by commas.</div>';return}
+ if(!ids.length||ids.length>10||ids.some(x=>! /^-?\d+$/.test(x))){$('compare-results').innerHTML='<div class="empty">Enter 1–10 numeric Telegram chat IDs separated by commas.</div>';return}
  const days=$('compare-days').value;
  $('compare-run').disabled=true;
  try{
