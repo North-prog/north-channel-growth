@@ -70,7 +70,7 @@ async function load(){
    fetch('/api/network?root='+encodeURIComponent(root)+'&depth='+depth).then(r=>r.json()),
    fetch('/api/overview').then(r=>r.json()),
    fetch('/api/channels').then(r=>r.json()),
-   fetch('/api/spread?channel='+encodeURIComponent(root)+'&limit=10').then(r=>r.json()),
+   fetch('/api/propagation?channel='+encodeURIComponent(root)+'&days=30&limit=10').then(r=>r.json()),
    fetch('/api/discovery?root='+encodeURIComponent(root)+'&limit=30').then(r=>r.json())
   ]);
   if(!network.ok||!overview.ok||!channels.ok)throw new Error('API response error');
@@ -153,8 +153,10 @@ function renderSpread(posts){
   const label=(p.source_username?'@'+p.source_username:p.source_title||p.source_chat_id)+' / post '+p.source_message_id;
   const href=p.source_username?'https://t.me/'+encodeURIComponent(p.source_username)+'/'+p.source_message_id:null;
   const title=href?'<a href="'+href+'" target="_blank" rel="noopener noreferrer" style="color:#dce8d1;text-decoration:none">'+escapeHtml(label)+'</a>':escapeHtml(label);
-  return '<div class="item"><div class="item-main"><strong>'+title+'</strong><small>'+Number(p.forward_count).toLocaleString()+' observed forwards</small></div><span class="count">'+Number(p.destination_count).toLocaleString()+' ch.</span></div>';
- }).join(''):'<div class="empty">No propagation data yet.</div>';
+  const elapsed=p.spread_seconds==null?'single observation':(Number(p.spread_seconds)<60?Number(p.spread_seconds)+' sec':Math.round(Number(p.spread_seconds)/60)+' min');
+  const velocity=p.destinations_per_hour==null?'speed n/a':Number(p.destinations_per_hour).toLocaleString(undefined,{maximumFractionDigits:2})+' destinations/hour';
+  return '<div class="item"><div class="item-main"><strong>'+title+'</strong><small>'+Number(p.forward_count).toLocaleString()+' forwards · '+elapsed+' · '+velocity+'</small></div><span class="count">'+Number(p.destination_count).toLocaleString()+' ch.</span></div>';
+ }).join(''):'<div class="empty">No propagation data in the last 30 days.</div>';
 }
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function drawGraph(){
