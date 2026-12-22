@@ -67,6 +67,8 @@ Never put secret values in Git.
 - `GET /api/content-clusters?days=30&limit=25` — exact normalized-text matches observed with multiple source channels.
 - `GET /api/content-cluster?fingerprint=<sha256>&days=30` — chronological observations for one matched-content cluster.
 - `GET /api/compare?channels=<id1,id2>&days=30` — compare inbound/outbound activity for up to 10 channels.
+- `GET /api/workspace` — current private workspace and membership.
+- `GET /api/audit?limit=50` — owner/admin audit trail.
 
 See [API reference](docs/API.md), [architecture](docs/ARCHITECTURE.md), [Telegram limitations](docs/TELEGRAM_LIMITATIONS.md), [operations](docs/OPERATIONS.md), and [roadmap](docs/ROADMAP.md).
 
