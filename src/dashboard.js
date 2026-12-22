@@ -24,13 +24,14 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
  <div class="controls"><input id="root" class="field" value="-1002018874885" aria-label="Root channel ID" placeholder="Telegram channel ID"><select id="depth" class="field" aria-label="Network depth"><option value="1">1 hop</option><option value="2" selected>2 hops</option><option value="3">3 hops</option></select><button id="refresh" class="btn">Refresh network ↗</button></div>
 </section>
 <section class="panel profile-panel" id="channel-profile" hidden>
- <div class="panel-head profile-head"><div><h3 id="profile-title">CHANNEL INTELLIGENCE</h3><span id="profile-subtitle">Channel profile</span></div><button class="profile-close" id="profile-close">CLOSE</button></div>
+ <div class="panel-head profile-head"><div><h3 id="profile-title">CHANNEL INTELLIGENCE</h3><span id="profile-subtitle">Channel profile</span></div><select id="profile-days" class="field" style="min-width:100px;padding:6px 8px"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select><button class="profile-close" id="profile-close">CLOSE</button></div>
  <div class="profile-grid">
   <div class="profile-stat"><small>OUTBOUND FORWARDS</small><strong id="profile-out-forwards">—</strong></div>
   <div class="profile-stat"><small>INBOUND FORWARDS</small><strong id="profile-in-forwards">—</strong></div>
   <div class="profile-stat"><small>OUTBOUND CHANNELS</small><strong id="profile-out-links">—</strong></div>
   <div class="profile-stat"><small>INBOUND CHANNELS</small><strong id="profile-in-links">—</strong></div>
  </div>
+ <div style="padding:0 14px 14px"><h4 style="font-size:10px;letter-spacing:.12em;color:var(--muted)">DAILY FORWARD ACTIVITY · UTC</h4><div class="list" id="profile-activity"><div class="empty">Activity history will appear here.</div></div></div>
  <div class="profile-columns">
   <div><h4>TOP DESTINATIONS</h4><div class="list" id="profile-destinations"></div><h4>TOP SOURCE CHANNELS</h4><div class="list" id="profile-sources"></div></div>
   <div><h4>MOST PROPAGATED POSTS</h4><div class="list" id="profile-posts"></div><h4>RECENT FORWARD ACTIVITY</h4><div class="list" id="profile-recent"></div></div>
@@ -56,7 +57,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let graphData=null,resizeObserver;
+let graphData=null,resizeObserver,activeProfileId=null;
 function name(n){return n.title|| (n.username?'@'+n.username:n.id)}
 function short(s){return s.length>22?s.slice(0,19)+'…':s}
 function setMetric(id,v){$(id).textContent=Number(v||0).toLocaleString()}
@@ -88,6 +89,7 @@ async function load(){
  finally{$('refresh').classList.remove('loading')}
 }
 async function openChannelProfile(chatId){
+ activeProfileId=chatId;
  const panel=$('channel-profile');
  panel.hidden=false;
  $('profile-title').textContent='CHANNEL INTELLIGENCE';
@@ -108,8 +110,20 @@ async function openChannelProfile(chatId){
   renderList('profile-sources',response.top_sources,x=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(x.title||(x.username?'@'+x.username:x.chat_id))+'</strong><small>'+escapeHtml(x.chat_id)+'</small></div><span class="count">'+Number(x.forward_count).toLocaleString()+'</span></div>');
   renderList('profile-posts',response.propagated_posts,x=>'<div class="item"><div class="item-main"><strong>Source post #'+Number(x.source_message_id)+'</strong><small>'+escapeHtml(x.first_observed_at||'')+' → '+escapeHtml(x.last_observed_at||'')+'</small></div><span class="count">'+Number(x.destination_count).toLocaleString()+' ch.</span></div>');
   renderList('profile-recent',response.recent_forwards,x=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(x.source_title||x.source_username||x.source_chat_id)+' → '+escapeHtml(x.destination_title||x.destination_username||x.destination_chat_id)+'</strong><small>'+escapeHtml(x.observed_at||'')+'</small></div></div>');
+  await loadProfileActivity();
  }catch(e){$('profile-subtitle').textContent='Unable to load profile details';console.error(e)}
 }
+async function loadProfileActivity(){
+ if(!activeProfileId)return;
+ const days=$('profile-days').value;
+ const result=await fetch('/api/activity?channel='+encodeURIComponent(activeProfileId)+'&days='+days).then(r=>r.json());
+ const rows=result.daily||[],max=Math.max(1,...rows.map(x=>Number(x.forward_count)));
+ $('profile-activity').innerHTML=rows.length?rows.map(x=>{
+  const count=Number(x.forward_count),width=Math.max(2,Math.round(count/max*100));
+  return '<div class="item"><div class="item-main" style="flex:1"><strong>'+escapeHtml(x.day)+'</strong><div style="height:6px;background:#202a32;border-radius:8px;margin-top:6px;overflow:hidden"><div style="height:100%;width:'+width+'%;background:var(--accent);border-radius:8px"></div></div><small>'+Number(x.distinct_posts).toLocaleString()+' source posts · '+Number(x.destination_channels).toLocaleString()+' destination channels</small></div><span class="count">'+count.toLocaleString()+'</span></div>';
+ }).join(''):'<div class="empty">No forward activity in this time window.</div>';
+}
+$('profile-days').addEventListener('change',loadProfileActivity);
 $('profile-close').addEventListener('click',()=>{$('channel-profile').hidden=true});
 function renderDiscovery(candidates){
  $('discovery').innerHTML=candidates.length?candidates.map(c=>{
