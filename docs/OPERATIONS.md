@@ -26,7 +26,7 @@ Do not re-run the initial additive SQL manually after Wrangler has recorded it i
 Configure secrets through Wrangler; never commit their values:
 
 - `TELEGRAM_WEBHOOK_SECRET`
-- `BOT_TOKEN`
+- `BOT_TOKEN`\n- `NORTH_ADMIN_EMAIL` — private-beta owner login email.\n- `NORTH_ADMIN_PASSWORD` — unique password of at least 20 characters; never commit it.
 
 The webhook secret must match the secret configured in Telegram's webhook registration.
 
@@ -34,7 +34,7 @@ The webhook secret must match the secret configured in Telegram's webhook regist
 
 `npm run deploy`
 
-After deployment, the dashboard is served at `/` and `/dashboard`.
+After deployment, the dashboard is served at `/` and `/dashboard`. Both require login. Set the two owner secrets before inviting the owner to sign in. The first successful login provisions the private workspace and owner membership.
 
 ## Telegram channel onboarding
 
