@@ -35,6 +35,7 @@
 - Owner login is invite-only and configured through Worker secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD`.
 - Sessions use hashed opaque tokens, seven-day expiry, Secure/HttpOnly/SameSite=Strict cookies, and server-side revocation.
 - Login/logout events are audited; login attempts are rate-limited by hashed client IP.
+- Added authenticated workspace summary and owner/admin audit APIs.
 - No external signup or invitations are enabled.
 
 ## Data collection boundaries
