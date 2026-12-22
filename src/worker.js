@@ -168,45 +168,43 @@ async function storeChannelPost(update, env) {
 }
 
 async function getNetwork(db, root, depth) {
-  const result = await db.prepare(
-    `SELECT source_chat_id, source_username, source_title,
-            destination_chat_id, destination_username, destination_title,
-            forward_count, first_seen_at, last_seen_at
-       FROM channel_edges
-      ORDER BY forward_count DESC
-      LIMIT 1000`
-  ).all();
-
-  const edges = result.results ?? [];
   const visited = new Set([root]);
   let frontier = new Set([root]);
-  const selected = [];
+  const selected = new Map();
 
   for (let level = 0; level < depth && frontier.size; level += 1) {
+    const ids = [...frontier];
+    const placeholders = ids.map(() => "?").join(", ");
+    const result = await db.prepare(
+      `SELECT source_chat_id, source_username, source_title,
+              destination_chat_id, destination_username, destination_title,
+              forward_count, first_seen_at, last_seen_at
+         FROM channel_edges
+        WHERE source_chat_id IN (${placeholders})
+           OR destination_chat_id IN (${placeholders})
+        ORDER BY forward_count DESC
+        LIMIT 1000`
+    ).bind(...ids, ...ids).all();
+
     const next = new Set();
-    for (const edge of edges) {
-      if (frontier.has(edge.source_chat_id) || frontier.has(edge.destination_chat_id)) {
-        selected.push({ ...edge, depth: level + 1 });
-        if (!visited.has(edge.source_chat_id)) {
-          visited.add(edge.source_chat_id);
-          next.add(edge.source_chat_id);
-        }
-        if (!visited.has(edge.destination_chat_id)) {
-          visited.add(edge.destination_chat_id);
-          next.add(edge.destination_chat_id);
-        }
+    for (const edge of result.results ?? []) {
+      const key = `${edge.source_chat_id}:${edge.destination_chat_id}`;
+      if (!selected.has(key)) selected.set(key, { ...edge, depth: level + 1 });
+
+      if (!visited.has(edge.source_chat_id)) {
+        visited.add(edge.source_chat_id);
+        next.add(edge.source_chat_id);
+      }
+      if (!visited.has(edge.destination_chat_id)) {
+        visited.add(edge.destination_chat_id);
+        next.add(edge.destination_chat_id);
       }
     }
     frontier = next;
   }
 
-  const unique = new Map();
-  for (const edge of selected) {
-    unique.set(`${edge.source_chat_id}:${edge.destination_chat_id}`, edge);
-  }
-
   const nodes = new Map();
-  for (const edge of unique.values()) {
+  for (const edge of selected.values()) {
     nodes.set(edge.source_chat_id, {
       id: edge.source_chat_id,
       username: edge.source_username,
@@ -219,11 +217,13 @@ async function getNetwork(db, root, depth) {
     });
   }
 
+  if (!nodes.has(root)) nodes.set(root, { id: root, username: null, title: null });
+
   return {
     root,
     depth,
     nodes: [...nodes.values()],
-    edges: [...unique.values()],
+    edges: [...selected.values()],
     coverage_note:
       "Only channel-origin forwards observed by this bot in connected channels are represented. Missing edges do not imply no relationship.",
   };
