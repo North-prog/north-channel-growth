@@ -20,7 +20,7 @@ The Worker serves the dashboard at:
 - `/`
 - `/dashboard`
 
-The dashboard includes a network explorer, adjustable hop depth, connected/discovered channel counts, a root-adjacent discovery queue with one-click graph exploration, strongest observed connections, a channel registry, channel intelligence profiles, and a most-propagated-posts panel.
+The dashboard includes a network explorer, adjustable hop depth, connected/discovered channel counts, a root-adjacent discovery queue with one-click graph exploration, strongest observed connections, a channel registry, channel intelligence profiles, a most-propagated-posts panel, repeated-content cluster traces, and channel comparison.
 
 ## Deployment
 
@@ -43,10 +43,17 @@ Never put secret values in Git.
 - `GET /health` — service health and configured bindings.
 - `POST /telegram/webhook` — authenticated Telegram webhook.
 - `GET /api/overview` — connected/discovered channel, edge and forward totals.
-- `GET /api/channels` — registered channel directory.\n- `GET /api/discovery?root=<chat_id>&limit=50` — unconnected channel candidates ranked by observed forward activity; optional root limits the queue to directly adjacent candidates.\n- `GET /api/channel?chat_id=<chat_id>` — channel intelligence profile with directional metrics, top partners, propagated posts, and recent forwards.\n- `GET /api/activity?channel=<chat_id>&days=30` — daily observed forward activity for a channel, in UTC.
+- `GET /api/channels` — registered channel directory.
+- `GET /api/discovery?root=<chat_id>&limit=50` — unconnected channel candidates ranked by observed forward activity; optional root limits the queue to directly adjacent candidates.
+- `GET /api/channel?chat_id=<chat_id>` — channel intelligence profile with directional metrics, top partners, propagated posts, and recent forwards.
+- `GET /api/activity?channel=<chat_id>&days=30` — daily observed forward activity for a channel, in UTC.
 - `GET /api/network?root=<chat_id>&depth=2` — directed network around a root channel; depth is capped at 3.
 - `GET /api/forwards?channel=<chat_id>&limit=50` — recent observed forwards touching a channel.
-- `GET /api/spread?channel=<chat_id>&limit=20` — source posts ranked by distinct destination channels across retained observations.\n- `GET /api/propagation?channel=<chat_id>&days=30&limit=20` — time-windowed propagation with observed spread interval and destinations/hour.
+- `GET /api/spread?channel=<chat_id>&limit=20` — source posts ranked by distinct destination channels across retained observations.
+- `GET /api/propagation?channel=<chat_id>&days=30&limit=20` — time-windowed propagation with observed spread interval and destinations/hour.
+- `GET /api/content-clusters?days=30&limit=25` — exact normalized-text matches observed with multiple source channels.
+- `GET /api/content-cluster?fingerprint=<sha256>&days=30` — chronological observations for one matched-content cluster.
+- `GET /api/compare?channels=<id1,id2>&days=30` — compare inbound/outbound activity for up to 10 channels.
 
 See [API reference](docs/API.md), [architecture](docs/ARCHITECTURE.md), [Telegram limitations](docs/TELEGRAM_LIMITATIONS.md), [operations](docs/OPERATIONS.md), and [roadmap](docs/ROADMAP.md).
 
