@@ -24,6 +24,10 @@ Returns up to 250 registered channels, connected first.
 
 Each row includes Telegram chat ID, username/title when available, connected timestamp, and a boolean `connected`.
 
+## GET /api/discovery?root=<chat_id>&limit=50
+
+Returns unconnected channels discovered through observed forwards. Results include inbound/outbound forward totals, connection counts, and first/last observed timestamps. When `root` is supplied, results are limited to discovered channels directly connected to that root. Limit is bounded from 1 to 200. This is a review queue only: it does not connect to or monitor a discovered channel.
+
 ## GET /api/network?root=<chat_id>&depth=2
 
 Returns a directed neighborhood around a numeric Telegram chat ID. Depth is bounded from 1 to 3. Edges are oriented from the channel where the original post was published to the channel where a forward was observed.
