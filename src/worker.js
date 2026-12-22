@@ -400,6 +400,31 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/activity" && request.method === "GET") {
+      const channel = url.searchParams.get("channel");
+      const requestedDays = Number(url.searchParams.get("days") || 30);
+      const days = Number.isFinite(requestedDays)
+        ? Math.min(180, Math.max(7, Math.trunc(requestedDays)))
+        : 30;
+      if (channel && !/^-?\d+$/.test(channel)) {
+        return json({ ok: false, error: "channel must be a Telegram chat ID" }, 400);
+      }
+      const channelFilter = channel ? "AND (source_chat_id = ? OR destination_chat_id = ?)" : "";
+      const params = channel ? [`-${days} days`, channel, channel] : [`-${days} days`];
+      const result = await env.DB.prepare(
+        `SELECT date(observed_at) AS day,
+                COUNT(*) AS forward_count,
+                COUNT(DISTINCT source_chat_id || ':' || source_message_id) AS distinct_posts,
+                COUNT(DISTINCT destination_chat_id) AS destination_channels
+           FROM forward_events
+          WHERE observed_at >= datetime('now', ?)
+            ${channelFilter}
+          GROUP BY date(observed_at)
+          ORDER BY day ASC`
+      ).bind(...params).all();
+      return json({ ok: true, channel: channel ?? null, days, timezone: "UTC", daily: result.results ?? [] });
+    }
+
     if (url.pathname === "/api/channel" && request.method === "GET") {
       const chatId = url.searchParams.get("chat_id");
       if (!chatId || !/^-?\d+$/.test(chatId)) {
