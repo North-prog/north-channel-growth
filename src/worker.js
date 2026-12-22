@@ -93,7 +93,8 @@ async function contentFingerprint(post) {
 async function storeChannelPost(update, env) {
   const post = update.channel_post;
   const destinationId = String(post.chat.id);
-  const origin = channelOrigin(post);\n  const fingerprint = origin && origin.chatId !== destinationId ? await contentFingerprint(post) : null;
+  const origin = channelOrigin(post);
+  const fingerprint = origin && origin.chatId !== destinationId ? await contentFingerprint(post) : null;
 
   await registerChannel(env.DB, post.chat, true);
 
@@ -528,7 +529,7 @@ export default {
       const limit = Number.isFinite(requestedLimit)
         ? Math.min(100, Math.max(1, Math.trunc(requestedLimit)))
         : 20;
-      if (channel && !/^-?\\d+$/.test(channel)) {
+      if (channel && !/^-?\d+$/.test(channel)) {
         return json({ ok: false, error: "channel must be a Telegram chat ID" }, 400);
       }
       const channelFilter = channel ? "AND source_chat_id = ?" : "";
@@ -633,7 +634,7 @@ export default {
     if (url.pathname === "/api/compare" && request.method === "GET") {
       const rawChannels = (url.searchParams.get("channels") || "").split(",").map((id) => id.trim()).filter(Boolean);
       const ids = [...new Set(rawChannels)];
-      if (!ids.length || ids.length > 10 || ids.some((id) => !/^-?\\d+$/.test(id))) {
+      if (!ids.length || ids.length > 10 || ids.some((id) => !/^-?\d+$/.test(id))) {
         return json({ ok: false, error: "channels must contain 1 to 10 comma-separated numeric Telegram chat IDs" }, 400);
       }
       const requestedDays = Number(url.searchParams.get("days") || 30);
