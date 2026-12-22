@@ -5,7 +5,6 @@ const json = (data, status = 200) =>
     status,
     headers: {
       "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": "*",
     },
   });
 
@@ -321,9 +320,6 @@ document.querySelector('#login').addEventListener('submit',async e=>{e.preventDe
       return new Response(null, {
         status: 204,
         headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Bot-Api-Secret-Token",
         },
       });
     }
@@ -373,6 +369,8 @@ document.querySelector('#login').addEventListener('submit',async e=>{e.preventDe
     }
 
     if (url.pathname === "/auth/logout" && request.method === "POST") {
+      const origin = request.headers.get("Origin");
+      if (origin && origin !== url.origin) return json({ ok: false, error: "invalid_origin" }, 403);
       const session = await getSession(request, env.DB);
       if (session) {
         await env.DB.prepare(`UPDATE sessions SET revoked_at = datetime('now') WHERE token_hash = ?`).bind(session.tokenHash).run();
