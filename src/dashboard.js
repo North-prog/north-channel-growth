@@ -53,6 +53,17 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
   <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div><div class="panel"><div class="panel-head"><h3>MOST PROPAGATED POSTS</h3><span>Distinct destination channels</span></div><div class="list" id="spread"><div class="empty">No propagation data yet.</div></div></div>
  </div>
 </section>
+<section class="layout" style="margin-top:14px">
+ <div class="panel">
+  <div class="panel-head"><h3>REPEATED CONTENT ACROSS CHANNELS</h3><select id="cluster-days" class="field" style="min-width:100px;padding:6px 8px"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+  <div class="list" id="content-clusters"><div class="empty">Exact text matches across different source channels will appear here as new forwards are observed.</div></div>
+ </div>
+ <div class="panel">
+  <div class="panel-head"><h3>CHANNEL PERFORMANCE COMPARISON</h3><span>Up to 10 numeric chat IDs</span></div>
+  <div style="display:flex;gap:8px;padding:14px;flex-wrap:wrap"><input id="compare-channels" class="field" style="flex:1;min-width:180px" placeholder="-100123..., -100456..." aria-label="Comma-separated channel IDs"><select id="compare-days" class="field" style="min-width:95px"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select><button id="compare-run" class="btn">COMPARE</button></div>
+  <div class="list" id="compare-results"><div class="empty">Enter channel IDs from the registry to compare observed inbound and outbound activity.</div></div>
+ </div>
+</section>
 <div class="foot"><b>Coverage note:</b> This graph reflects only channel-origin forwards received by the bot in channels where it has access. A missing edge does not mean a forward never happened. Discovered channels are not monitored automatically.</div>
 </div>
 <script>
@@ -66,12 +77,13 @@ async function load(){
  if(!/^-?\d+$/.test(root)){alert('Enter a numeric Telegram channel ID.');return}
  $('refresh').classList.add('loading');$('graph-label').textContent='Loading network…';
  try{
-  const [network,overview,channels,spread,discovery]=await Promise.all([
+  const [network,overview,channels,spread,discovery,clusters]=await Promise.all([
    fetch('/api/network?root='+encodeURIComponent(root)+'&depth='+depth).then(r=>r.json()),
    fetch('/api/overview').then(r=>r.json()),
    fetch('/api/channels').then(r=>r.json()),
    fetch('/api/propagation?channel='+encodeURIComponent(root)+'&days=30&limit=10').then(r=>r.json()),
-   fetch('/api/discovery?root='+encodeURIComponent(root)+'&limit=30').then(r=>r.json())
+   fetch('/api/discovery?root='+encodeURIComponent(root)+'&limit=30').then(r=>r.json()),
+   fetch('/api/content-clusters?days='+$('cluster-days').value+'&limit=20').then(r=>r.json())
   ]);
   if(!network.ok||!overview.ok||!channels.ok)throw new Error('API response error');
   graphData=network;
@@ -84,6 +96,7 @@ async function load(){
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
   renderDiscovery(discovery.candidates||[]);
+  renderContentClusters(clusters.clusters||[]);
   drawGraph();
  }catch(e){$('graph-label').textContent='Unable to load network';console.error(e)}
  finally{$('refresh').classList.remove('loading')}
@@ -158,6 +171,40 @@ function renderSpread(posts){
   return '<div class="item"><div class="item-main"><strong>'+title+'</strong><small>'+Number(p.forward_count).toLocaleString()+' forwards · '+elapsed+' · '+velocity+'</small></div><span class="count">'+Number(p.destination_count).toLocaleString()+' ch.</span></div>';
  }).join(''):'<div class="empty">No propagation data in the last 30 days.</div>';
 }
+function renderContentClusters(clusters){
+ $('content-clusters').innerHTML=clusters.length?clusters.map(c=>{
+  const sources=String(c.source_chat_ids||'').split(',').length;
+  const destinations=String(c.destination_chat_ids||'').split(',').length;
+  return '<div class="item" data-cluster-row="'+escapeHtml(c.fingerprint)+'"><div class="item-main"><strong>Matching post text · '+Number(c.source_channel_count).toLocaleString()+' source channels</strong><small>'+Number(c.observed_forwards).toLocaleString()+' observed forwards · '+Number(c.destination_channel_count).toLocaleString()+' destination channels · '+escapeHtml(c.first_observed_at)+' → '+escapeHtml(c.last_observed_at)+'</small><small>Sources: '+escapeHtml(c.source_chat_ids||'—')+'</small></div><div class="item-actions"><button class="profile" data-cluster-fingerprint="'+escapeHtml(c.fingerprint)+'">TRACE</button></div><div class="cluster-trace" style="flex-basis:100%"></div></div>';
+ }).join(''):'<div class="empty">No repeated exact-text matches across different source channels in this window. New observations are fingerprinted from now on.</div>';
+}
+$('content-clusters').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-cluster-fingerprint]');
+ if(!button)return;
+ const row=button.closest('[data-cluster-row]'),target=row.querySelector('.cluster-trace');
+ button.disabled=true;button.textContent='LOADING';
+ try{
+  const days=$('cluster-days').value;
+  const data=await fetch('/api/content-cluster?fingerprint='+encodeURIComponent(button.dataset.clusterFingerprint)+'&days='+days).then(r=>r.json());
+  target.innerHTML=data.observations?.length?data.observations.map(x=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(x.source_title||x.source_username||x.source_chat_id)+' → '+escapeHtml(x.destination_title||x.destination_username||x.destination_chat_id)+'</strong><small>'+escapeHtml(x.observed_at)+' · source post #'+Number(x.source_message_id)+' → destination post #'+Number(x.destination_message_id)+'</small></div></div>').join(''):'<div class="empty">No observations in this time window.</div>';
+ }catch(error){target.innerHTML='<div class="empty">Unable to load propagation trace.</div>'}
+ finally{button.disabled=false;button.textContent='TRACE'}
+});
+$('cluster-days').addEventListener('change',load);
+async function compareChannels(){
+ const ids=$('compare-channels').value.split(',').map(x=>x.trim()).filter(Boolean);
+ if(!ids.length||ids.length>10||ids.some(x=>! /^-?\\d+$/.test(x))){$('compare-results').innerHTML='<div class="empty">Enter 1–10 numeric Telegram chat IDs separated by commas.</div>';return}
+ const days=$('compare-days').value;
+ $('compare-run').disabled=true;
+ try{
+  const result=await fetch('/api/compare?channels='+encodeURIComponent(ids.join(','))+'&days='+days).then(r=>r.json());
+  if(!result.ok)throw new Error(result.error||'Comparison unavailable');
+  $('compare-results').innerHTML=result.channels.map(c=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(c.title||(c.username?'@'+c.username:c.chat_id))+'</strong><small>'+escapeHtml(c.chat_id)+' · '+Number(c.distinct_source_posts).toLocaleString()+' source posts · '+Number(c.outbound_partners).toLocaleString()+' outbound / '+Number(c.inbound_partners).toLocaleString()+' inbound partners</small><small>Outbound '+Number(c.outbound_forwards).toLocaleString()+' · Inbound '+Number(c.inbound_forwards).toLocaleString()+'</small></div><span class="count">'+Number(c.total_observed_forwards).toLocaleString()+'</span></div>').join('')||'<div class="empty">No observations for the selected channels.</div>';
+ }catch(error){$('compare-results').innerHTML='<div class="empty">Unable to compare channels.</div>'}
+ finally{$('compare-run').disabled=false}
+}
+$('compare-run').addEventListener('click',compareChannels);
+$('compare-channels').addEventListener('keydown',e=>{if(e.key==='Enter')compareChannels()});
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function drawGraph(){
  const canvas=$('graph'),wrap=canvas.parentElement,ctx=canvas.getContext('2d');
