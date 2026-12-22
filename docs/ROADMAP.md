@@ -1,6 +1,6 @@
 # Product roadmap
 
-## Phase 1 — Forward graph foundation
+## Completed — Phase 1: Forward graph foundation
 
 - Telegram channel-post ingestion.
 - Channel-origin forward extraction.
@@ -9,15 +9,16 @@
 - Cloudflare D1 persistence.
 - Read-only graph and registry APIs.
 
-## Phase 2 — Network intelligence dashboard
+## Completed — Phase 2: Network intelligence dashboard
 
 - Root-channel network explorer with adjustable hop depth.
 - Connected versus discovered channel registry.
 - Strongest observed channel connections.
 - Most widely redistributed source posts.
 - Coverage and data-quality notices.
+- BFS network lookup scoped to the selected root instead of scanning a global edge sample.
 
-## Phase 3 — Discovery operations
+## Next — Phase 3: Discovery operations
 
 - Explicit channel connection workflow and consent record.
 - Discovered-channel review queue.
