@@ -12,7 +12,7 @@
 - Existing captured posts were retained; no existing rows were deleted.
 - Dashboard is served at `/` and `/dashboard`.
 - Dashboard includes network visualization, adjustable hop depth, connected/discovered channel counts, strongest observed connections, channel registry, and most-propagated-post ranking.
-- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/forwards`, `/api/spread`, and `/api/discovery`.\n- Discovery queue ranks unconnected channels by observed inbound/outbound forward activity and can be scoped to channels directly adjacent to a selected root.\n- Dashboard discovery candidates include an Explore action to pivot the graph root to a discovered channel.
+- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, and `/api/propagation`.\n- Channel profiles include daily activity timelines and directional source/destination metrics.\n- Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.\n- Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.\n- Discovery queue ranks unconnected channels by observed inbound/outbound forward activity and can be scoped to channels directly adjacent to a selected root.\n- Dashboard discovery candidates include an Explore action to pivot the graph root to a discovered channel.
 
 ## Data collection boundaries
 
@@ -29,7 +29,7 @@
 - SaaS tenant isolation and billing.
 - Historical import/backfill from authorized data exports.
 - Public channel discovery crawler.
-- Propagation velocity comparisons and CSV export.
+- Cross-channel propagation sequence reconstruction and repeated-post clustering.\n- Comparative channel performance over equivalent windows.\n- CSV export and export/data-retention controls.
 - Export and data-retention controls.
 
 ## Validation status
