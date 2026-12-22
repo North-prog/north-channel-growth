@@ -20,18 +20,32 @@
 
 ## In progress — Phase 3: Discovery operations
 
-- Channel intelligence profile with inbound/outbound metrics, strongest source/destination partners, top propagated posts, and recent observed forwards.\n- Explicit channel connection workflow and consent record.
+- Channel intelligence profile with inbound/outbound metrics, strongest source/destination partners, top propagated posts, and recent observed forwards.
+- Explicit channel connection workflow and consent record.
 - Discovered-channel review queue ranked by observed forwards, with root-adjacent filtering and one-click graph exploration.
 - Derived first/last-seen timestamps and inbound/outbound connection counts for discovered candidates.
 - Incremental graph expansion in both directions through the discovery queue.
 - Date-window filtering and export.
 
-## Completed — Phase 4: Content propagation analytics\n\n- Time-windowed source-post propagation ranking.\n- Distinct destination-channel and observed-forward counts.\n- First/last observation interval and destinations-per-observed-hour metric.\n- Dashboard propagation panel with observation-velocity context.\n\n## Phase 4 follow-up — Advanced propagation analytics
+## Completed — Phase 4: Content propagation analytics
 
-- Source-post propagation counts across distinct destination channels.
-- First-seen and last-seen timelines.
-- Propagation velocity and time-window comparisons.
-- Repeated-post and cross-channel spread analysis.
+- Time-windowed source-post propagation ranking.
+- Distinct destination-channel and observed-forward counts.
+- First/last observation interval and destinations-per-observed-hour metric.
+- Dashboard propagation panel with observation-velocity context.
+
+## Completed — Phase 4 follow-up: Cross-channel propagation intelligence
+
+- Exact normalized-text SHA-256 matching across distinct Telegram source channels (minimum 40 characters).
+- Repeated-content cluster ranking by source channels, destination channels, and observed forwards.
+- Ordered observation traces for matched content, with an explicit distinction between observation order and proven causal lineage.
+- Channel performance comparison for inbound/outbound forwards, partner counts, and distinct source posts across a shared time window.
+
+## Phase 4 follow-up — Advanced propagation analytics
+
+- Similarity-based matching for edited text and media fingerprints.
+- Reconstructed multi-hop causal paths where Telegram provenance supports them.
+- CSV export for cluster traces and comparison reports.
 - Ranking by observed reach proxies, clearly separated from actual views.
 
 ## Phase 5 — SaaS readiness
