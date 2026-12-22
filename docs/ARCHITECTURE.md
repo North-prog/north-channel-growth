@@ -54,6 +54,14 @@ The raw update copy stored by this Worker sanitizes non-channel forward origins.
 
 A discovered source channel is not automatically monitored. The bot must be added to that channel to observe its own posts and outgoing forwards.
 
+## Private-beta authentication boundary
+
+- Dashboard HTML and all analytics APIs require a valid D1-backed session; the Telegram webhook remains independently authenticated by Telegram's secret-token header.
+- Owner credentials are Worker secrets, not database values. Sessions are random opaque tokens; only SHA-256 token hashes are persisted.
+- Sessions expire after seven days and can be revoked server-side. Cookies are Secure, HttpOnly and SameSite=Strict.
+- Login attempts are throttled by hashed client IP; login success/failure and logout create audit events.
+- The initial workspace is single-owner and invite-only. Workspace/member/role tables are present, but channel rows and analytics are still one shared dataset. This release is not multi-tenant and must not be sold or opened to external workspaces yet.
+
 ## Future work
 
 - Add a channel connection registry with explicit owner consent and verification.
