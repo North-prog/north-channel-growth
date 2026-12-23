@@ -29,6 +29,8 @@
 - Incremental graph expansion in both directions through the discovery queue.
 - Date-window filtering and export.
 
+- Lifestyle network-role rankings for manually classified channels, distinguishing two-sided bridge candidates from inbound distribution hubs and outbound source hubs.
+
 ## Completed — Phase 4: Content propagation analytics
 
 - Time-windowed source-post propagation ranking.
