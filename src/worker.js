@@ -509,6 +509,30 @@ export default {
       return json({ ok: true, channels: result.results ?? [] });
     }
 
+
+    if (url.pathname === "/api/channel-access" && request.method === "POST") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+      const chatId = String(body.chat_id || "").trim();
+      const status = String(body.status || "").trim();
+      const allowedStatuses = ["permission_received", "permission_revoked", "permission_denied", "pending"];
+      if (!/^-?\\d+$/.test(chatId)) return json({ ok: false, error: "invalid_chat_id" }, 400);
+      if (!allowedStatuses.includes(status)) return json({ ok: false, error: "invalid_status" }, 400);
+      const exists = await env.DB.prepare("SELECT telegram_chat_id FROM channels WHERE telegram_chat_id = ?").bind(chatId).first();
+      if (!exists) return json({ ok: false, error: "channel_not_found" }, 404);
+      const notes = String(body.notes || "").trim().slice(0, 500);
+      await env.DB.prepare(
+        `INSERT INTO channel_access_consents (telegram_chat_id, status, notes, recorded_by, updated_at)
+         VALUES (?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(telegram_chat_id) DO UPDATE SET
+           status = excluded.status, notes = excluded.notes,
+           recorded_by = excluded.recorded_by, updated_at = datetime('now')`
+      ).bind(chatId, status, notes || null, session.email).run();
+      await writeAudit(env.DB, session, "channel_access_" + status, request, "channel", chatId);
+      return json({ ok: true, chat_id: chatId, status, note: "This records an administrator's confirmation; it does not add the bot to Telegram or grant access." });
+    }
+
     if (url.pathname === "/api/channel-classifications" && request.method === "POST") {
       if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
       let body;
@@ -561,6 +585,7 @@ export default {
       const result = await env.DB.prepare(
         `SELECT c.telegram_chat_id, c.username, c.title, c.connected_at,
                 cc.category AS category, cc.notes AS classification_notes,
+                ca.status AS access_status, ca.notes AS access_notes, ca.updated_at AS access_updated_at,
                 COALESCE(o.outbound_forwards, 0) AS outbound_forwards,
                 COALESCE(i.inbound_forwards, 0) AS inbound_forwards,
                 COALESCE(o.outbound_connections, 0) AS outbound_connections,
@@ -581,6 +606,7 @@ export default {
                 END AS last_seen_at
            FROM channels c
            LEFT JOIN channel_classifications cc ON cc.telegram_chat_id = c.telegram_chat_id
+           LEFT JOIN channel_access_consents ca ON ca.telegram_chat_id = c.telegram_chat_id
            LEFT JOIN (
              SELECT source_chat_id AS chat_id, SUM(forward_count) AS outbound_forwards,
                     COUNT(*) AS outbound_connections, MIN(first_seen_at) AS first_seen_at,
