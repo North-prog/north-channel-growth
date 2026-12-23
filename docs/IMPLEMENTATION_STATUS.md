@@ -78,3 +78,12 @@ Per the current project instruction, no tests, live endpoint checks, or Telegram
 
 - Latest Growth Performance Intelligence Worker version: `878dbbbb-7c3a-4eed-9c44-6409644f2abc` (version 33); deployment `971d5094-1121-41d3-a420-2398432a4323` accepted at 100% traffic on 2026-12-23.
 - Cloudflare settings readback confirmed the existing D1 binding and all four secret bindings remain configured after upload. No functional tests or live endpoint checks were run.
+
+
+## Real Growth Measurement
+
+- Added migration `0007_channel_growth_snapshots.sql` for daily member-count snapshots.
+- Added scheduled daily collection using Telegram Bot API `getChatMemberCount`, plus owner/admin manual collection.
+- Sampling is restricted to channels with bot-observed connection and explicit `permission_received` consent; discovered or unconsented channels are excluded.
+- Dashboard shows latest member counts, 7-day and selected-period changes, and descriptive pre/post campaign observations where campaign channel IDs have matching snapshots.
+- Member-count deltas are not views, engagement, unique reach, or proof of campaign causality. No historical counts are backfilled.
