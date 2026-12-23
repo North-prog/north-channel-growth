@@ -678,6 +678,57 @@ export default {
         score_note: "Bridge score is inbound partner count × outbound partner count. It is a structural two-sided-connectivity proxy, not formal betweenness centrality, audience reach, influence, or proof of causal forwarding." });
     }
 
+    if (url.pathname === "/api/campaign-performance" && request.method === "GET") {
+      const [summary, byType, byPriority, recent] = await Promise.all([
+        env.DB.prepare(
+          `SELECT COUNT(*) AS total,
+                  SUM(CASE WHEN status = 'planned' THEN 1 ELSE 0 END) AS planned,
+                  SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress,
+                  SUM(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END) AS blocked,
+                  SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+                  SUM(CASE WHEN status = 'archived' THEN 1 ELSE 0 END) AS archived,
+                  AVG(CASE WHEN status = 'completed' AND completed_at IS NOT NULL
+                      THEN (julianday(completed_at) - julianday(created_at)) * 24.0 END) AS avg_completion_hours
+             FROM growth_campaign_actions WHERE workspace_id = ?`
+        ).bind(session.workspaceId).first(),
+        env.DB.prepare(
+          `SELECT source_action_type AS action_type, COUNT(*) AS total,
+                  SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+                  SUM(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END) AS blocked,
+                  SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress
+             FROM growth_campaign_actions WHERE workspace_id = ?
+            GROUP BY source_action_type ORDER BY total DESC, action_type`
+        ).bind(session.workspaceId).all(),
+        env.DB.prepare(
+          `SELECT priority, COUNT(*) AS total,
+                  SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+                  SUM(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END) AS blocked
+             FROM growth_campaign_actions WHERE workspace_id = ?
+            GROUP BY priority ORDER BY CASE priority WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 ELSE 2 END`
+        ).bind(session.workspaceId).all(),
+        env.DB.prepare(
+          `SELECT title, source_action_type AS action_type, priority, status, created_at, completed_at
+             FROM growth_campaign_actions WHERE workspace_id = ? AND status IN ('completed','blocked')
+            ORDER BY COALESCE(completed_at, updated_at) DESC LIMIT 8`
+        ).bind(session.workspaceId).all()
+      ]);
+      const s = summary || {};
+      const activeTotal = Number(s.total || 0) - Number(s.archived || 0);
+      return json({
+        ok: true,
+        summary: {
+          total: Number(s.total || 0), planned: Number(s.planned || 0),
+          in_progress: Number(s.in_progress || 0), blocked: Number(s.blocked || 0),
+          completed: Number(s.completed || 0), archived: Number(s.archived || 0),
+          completion_rate: activeTotal > 0 ? Number((Number(s.completed || 0) / activeTotal * 100).toFixed(1)) : 0,
+          avg_completion_hours: s.avg_completion_hours == null ? null : Number(Number(s.avg_completion_hours).toFixed(1))
+        },
+        by_type: byType.results ?? [], by_priority: byPriority.results ?? [],
+        recent_review: recent.results ?? [],
+        interpretation_note: "These are workflow execution metrics only. They do not measure channel growth, audience reach, follower gains, or causal impact. Outcomes remain free-text operator notes and are not scored."
+      });
+    }
+
     if (url.pathname === "/api/campaign-actions" && request.method === "GET") {
       const requestedLimit = Number(url.searchParams.get("limit") || 50);
       const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, Math.trunc(requestedLimit))) : 50;
