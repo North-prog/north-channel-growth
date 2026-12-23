@@ -52,6 +52,12 @@ The raw update copy stored by this Worker sanitizes non-channel forward origins.
 - Classification is a channel-content label only. The system does not infer a channel owner's age, gender, identity, relationships, or private traits.
 - Classification changes are auditable and do not connect to or monitor the channel. Bot access still requires explicit administrator permission.
 
+## Network role ranking
+
+- A read-only insight endpoint ranks manually classified Lifestyle channels using observed inbound and outbound partner counts.
+- Bridge score is the product of inbound and outbound partner counts. It highlights nodes with links on both sides, but is not formal betweenness centrality or a measure of reach, popularity, or influence.
+- Rankings are limited to data observed by the bot in channels where it has access; category labels remain human-reviewed.
+
 ## Channel access permission ledger
 
 - The discovery queue separates content classification from administrator permission.
