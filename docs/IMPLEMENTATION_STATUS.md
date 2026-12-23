@@ -66,3 +66,12 @@ Per the current project instruction, no tests, live endpoint checks, or Telegram
 
 - D1 migration `0006_growth_campaign_actions.sql` creates workspace-scoped campaign tracking with status, notes, outcome, priority, evidence, and audit metadata.
 - Growth Campaign Manager APIs and dashboard support adding recommendations, filtering saved items by status, and recording manual progress/outcomes. No automated outreach is performed.
+
+
+## Growth Performance Intelligence
+
+- Added authenticated, workspace-scoped `GET /api/campaign-performance`.
+- Dashboard panel reports campaign totals by status, completion rate excluding archived actions, average elapsed time to completion, breakdown by action type and priority, and recent completed/blocked items.
+- Metrics are operational workflow indicators only. Free-text outcome notes are not automatically scored; the feature does not claim follower growth, reach, audience response, or causal impact.
+- No new migration was required; calculations use existing `growth_campaign_actions` records.
+- GitHub implementation commits: worker `13ca9367ac47282c914764f8700c254d7bb00ec1`, dashboard `215ff68e1083ec3d05b2291a689eddea97f144fd`, API docs `cf8047dd1bef3b9f49673aa2b61c0e60e1e874`.
