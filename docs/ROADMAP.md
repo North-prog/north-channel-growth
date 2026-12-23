@@ -82,3 +82,11 @@
 - [x] Generate prioritized operator actions from unclassified discovered candidates, two-sided network connectors, and classified shared-neighbor pairs.
 - [x] Include evidence, priority band, channel references, and a safe next review step for each action.
 - [x] Surface the planner in the dashboard; no automatic channel connection, outreach, or monitoring is triggered.
+
+
+## Growth Campaign Manager
+
+- [x] Persist selected recommendations as workspace-scoped campaign actions.
+- [x] Track planned, in-progress, blocked, completed, and archived states.
+- [x] Record operator notes and outcomes with audit events.
+- [x] Add, filter, and update campaign actions from the dashboard without automated outreach.
