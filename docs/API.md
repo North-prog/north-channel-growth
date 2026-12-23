@@ -65,6 +65,10 @@ Returns daily observed forward counts, distinct source posts, and destination-ch
 
 Returns one channel's intelligence profile: connection and forward totals by direction, first/last observed timestamps, strongest source and destination channels, recent observed forwards, and the channel's most propagated source posts. This is based only on forward events visible to the bot.
 
+## GET /api/network-insights
+
+Optional `category` supports `lifestyle_scope` (default), `all`, `lifestyle`, `personal-daily`, `fashion-beauty`, `music-entertainment`, and `local-community`. `limit` is clamped to 5–50. Returns observed inbound/outbound partner counts and forwards for classified channels. `bridge_score` is inbound partner count multiplied by outbound partner count; `network_role` labels two-sided connectors, inbound distribution hubs, and outbound source hubs. This is a structural proxy, not formal betweenness centrality, audience reach, influence, or causal lineage.
+
 ## GET /api/network?root=<chat_id>&depth=2
 
 Returns a directed neighborhood around a numeric Telegram chat ID. Depth is bounded from 1 to 3. Edges are oriented from the channel where the original post was published to the channel where a forward was observed.
