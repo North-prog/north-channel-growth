@@ -517,7 +517,7 @@ export default {
       const chatId = String(body.chat_id || "").trim();
       const status = String(body.status || "").trim();
       const allowedStatuses = ["permission_received", "permission_revoked", "permission_denied", "pending"];
-      if (!/^-?\\d+$/.test(chatId)) return json({ ok: false, error: "invalid_chat_id" }, 400);
+      if (!/^-?\d+$/.test(chatId)) return json({ ok: false, error: "invalid_chat_id" }, 400);
       if (!allowedStatuses.includes(status)) return json({ ok: false, error: "invalid_status" }, 400);
       const exists = await env.DB.prepare("SELECT telegram_chat_id FROM channels WHERE telegram_chat_id = ?").bind(chatId).first();
       if (!exists) return json({ ok: false, error: "channel_not_found" }, 404);
