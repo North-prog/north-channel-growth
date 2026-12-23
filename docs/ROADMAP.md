@@ -75,3 +75,10 @@
 - [x] Expose shared-neighbor IDs and transparent heuristic score.
 - [ ] Add operator notes and outcome tracking for reviewed collaboration hypotheses.
 - [ ] Add time-window weighting after enough historical observations exist.
+
+
+## Growth Action Planner
+
+- [x] Generate prioritized operator actions from unclassified discovered candidates, two-sided network connectors, and classified shared-neighbor pairs.
+- [x] Include evidence, priority band, channel references, and a safe next review step for each action.
+- [x] Surface the planner in the dashboard; no automatic channel connection, outreach, or monitoring is triggered.
