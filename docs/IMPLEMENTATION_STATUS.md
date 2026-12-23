@@ -12,13 +12,13 @@
 - Existing captured posts were retained; no existing rows were deleted.
 - Dashboard is served at `/` and `/dashboard`.
 - Dashboard includes network visualization, adjustable hop depth, connected/discovered channel counts, strongest observed connections, channel registry, and most-propagated-post ranking.
-- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/network-insights`, `/api/growth-opportunities`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, `/api/propagation`, `/api/content-clusters`, `/api/content-cluster`, and `/api/compare`.
+- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/network-insights`, `/api/growth-opportunities`, `/api/growth-actions`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, `/api/propagation`, `/api/content-clusters`, `/api/content-cluster`, and `/api/compare`.
 - New forwards store one-way SHA-256 fingerprints of normalized substantive text; raw text is not returned by cluster APIs.
 - Repeated-content clusters require exact normalized-text matches across at least two distinct source channels.
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
 - Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
 - D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.
-- Latest Cloudflare Worker upload/deployment accepted: `bd7eacbafdae49d7a681eea195517025` (2026-12-23); includes the Growth Opportunity Engine endpoint and dashboard panel.
+- Latest Cloudflare Worker upload/deployment accepted: `858b7811dbca41c5ad7d17b07027c364` (2026-12-23); includes the Growth Opportunity Engine and Growth Action Planner endpoints and dashboard panels.
 - Channel profiles include daily activity timelines and directional source/destination metrics.
 - Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
 - Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
