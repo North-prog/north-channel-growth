@@ -38,6 +38,8 @@
 - Added authenticated workspace summary and owner/admin audit APIs.
 - No external signup or invitations are enabled.
 
+- Lifestyle network-role ranking endpoint and dashboard panel report inbound/outbound partner counts, observed forwards, and a clearly qualified two-sided bridge proxy.
+
 ## Data collection boundaries
 
 - New qualifying forwards are recorded only when Telegram delivers a channel-post update to the bot.
