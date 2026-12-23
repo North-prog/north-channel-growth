@@ -54,6 +54,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
   <div class="panel"><div class="panel-head"><h3>GROWTH OPPORTUNITIES</h3><span>Shared network context · review suggestions</span></div><div class="list" id="growth-opportunities"><div class="empty">Potential channel collaborations will appear when classified channels share observed network neighbors.</div></div><div class="foot">A shared neighbor is a structural clue only. It does not establish audience overlap, collaboration intent, or causal forwarding.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH ACTION PLAN</h3><span>Prioritized operator workflow</span></div><div class="list" id="growth-actions"><div class="empty">Action recommendations will appear from observed network data.</div></div><div class="foot">Priorities are review heuristics, not growth predictions. Confirm channel permission explicitly before connecting the bot or collecting channel posts.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH CAMPAIGN MANAGER</h3><span>Manual execution tracking</span></div><div style="display:flex;gap:8px;align-items:center;padding:12px 14px;flex-wrap:wrap"><select id="campaign-filter" class="field" style="min-width:145px;padding:8px"><option value="">All statuses</option><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="archived">Archived</option></select><button id="campaign-refresh" class="btn">REFRESH</button></div><div class="list" id="campaign-actions"><div class="empty">Save an item from Growth Action Plan to track it here.</div></div><div class="foot">Actions are saved per workspace. Update status, notes and outcomes manually. No outreach or channel changes are automated.</div></div>
+  <div class="panel"><div class="panel-head"><h3>REAL GROWTH MEASUREMENTS</h3><span>Telegram member-count snapshots</span></div><div style="display:flex;gap:8px;padding:12px 14px;align-items:center;flex-wrap:wrap"><select id="growth-measure-days" class="field" style="min-width:100px"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="180">180 days</option><option value="365">365 days</option></select><button id="growth-measure-refresh" class="btn">REFRESH</button><button id="growth-measure-collect" class="btn">COLLECT NOW</button></div><div id="growth-measurements" class="list"><div class="empty">Daily member-count measurements will appear here after the first collection.</div></div><div class="foot">Automatic daily collection at 03:15 UTC. Only connected channels with recorded permission_received consent are included. Historical counts are not backfilled.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH PERFORMANCE INTELLIGENCE</h3><span>Execution metrics · workspace scoped</span></div><div id="campaign-performance" class="list"><div class="empty">Campaign execution metrics will appear here.</div></div><div class="foot">Completion and blocked rates measure workflow progress only. They are not evidence of follower growth, reach, audience response, or causal campaign impact.</div></div>
   <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div><div class="panel"><div class="panel-head"><h3>MOST PROPAGATED POSTS</h3><span>Distinct destination channels</span></div><div class="list" id="spread"><div class="empty">No propagation data yet.</div></div></div>
  </div>
@@ -107,6 +108,7 @@ async function load(){
   currentGrowthActions=growthActions.actions||[];\n  renderGrowthActions(currentGrowthActions);
   await loadCampaignActions();
   await loadCampaignPerformance();
+  await loadGrowthMeasurements();
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
   renderDiscovery(discovery.candidates||[]);
@@ -173,6 +175,22 @@ function renderGrowthActions(actions){
   const links=ids.map((id,j)=>'<button class="profile" data-profile-id="'+escapeHtml(id)+'">PROFILE '+(j+1)+'</button>').join('');
   return '<div class="item"><div class="item-main"><strong>#'+(i+1)+' '+escapeHtml(a.title)+'</strong><small>'+escapeHtml(a.channel_label||'Channel review')+' · '+escapeHtml(a.type.replaceAll('_',' '))+'</small><small>'+escapeHtml(a.evidence)+'</small><small>'+escapeHtml(a.recommendation)+'</small></div><span class="count">'+escapeHtml(a.priority)+'</span><div class="item-actions">'+links+'<button class="profile add-campaign" data-action-index="'+i+'">ADD TO CAMPAIGN</button></div></div>';
  }).join(''):'<div class="empty">No actions generated yet. Classify discovered candidates and collect more observed channel forwards.</div>';
+}
+async function loadGrowthMeasurements(){
+ const days=$('growth-measure-days').value;
+ const response=await fetch('/api/growth-measurements?days='+days).then(r=>r.json());
+ if(!response.ok)throw new Error(response.error||'Growth measurements unavailable');
+ const rows=(response.channels||[]).map(c=>{
+  const label=name(c),delta=c.seven_day_change==null?'7d: —':('7d: '+(c.seven_day_change>0?'+':'')+c.seven_day_change.toLocaleString());
+  const total=c.total_change==null?'Awaiting second snapshot':('Period: '+(c.total_change>0?'+':'')+c.total_change.toLocaleString()+(c.total_change_pct==null?'':' ('+c.total_change_pct+'%)'));
+  const series=(c.snapshots||[]).slice(-8).map(p=>p.member_count.toLocaleString()+' · '+p.sample_date).join(' / ');
+  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · latest '+(c.latest_count==null?'—':Number(c.latest_count).toLocaleString())+' · '+escapeHtml(c.latest_date||'no sample')+'</small><small>'+escapeHtml(delta)+' · '+escapeHtml(total)+'</small><small>'+escapeHtml(series||'No historical samples yet')+'</small></div><span class="tag">'+escapeHtml(c.category||'UNCLASSIFIED')+'</span></div>';
+ }).join('');
+ const campaigns=(response.campaign_actions||[]).filter(a=>a.channel_ids?.length).map(a=>{
+  const deltas=(a.measured_channels||[]).map(x=>x.member_change==null?'#'+x.chat_id+': awaiting data':'#'+x.chat_id+': '+(x.member_change>0?'+':'')+x.member_change.toLocaleString()+' members').join(' · ');
+  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(a.title)+'</strong><small>'+escapeHtml(a.status.toUpperCase())+' · '+escapeHtml(a.created_at)+' · '+escapeHtml(deltas)+'</small></div><span class="tag">PRE / POST</span></div>';
+ }).join('');
+ $('growth-measurements').innerHTML='<div class="item"><div class="item-main"><strong>ELIGIBLE CHANNELS</strong><small>Connected + permission recorded</small></div><span class="count">'+(response.channels||[]).length+'</span></div>'+(rows||'<div class="empty">No eligible channels. Connect the bot and record permission before collecting.</div>')+'<div class="item"><div class="item-main"><strong>CAMPAIGN PRE / POST OBSERVATIONS</strong><small>Descriptive member-count changes, not causal attribution</small></div></div>'+(campaigns||'<div class="empty">No campaign actions linked to channel IDs yet.</div>');
 }
 async function loadCampaignPerformance(){
  const response=await fetch('/api/campaign-performance').then(r=>r.json());
@@ -325,6 +343,9 @@ function drawGraph(){
 $('campaign-actions').addEventListener('change',async e=>{if(e.target.matches('.campaign-status')){const id=e.target.dataset.id;try{await updateCampaignAction(id)}catch(x){alert(x.message)}}});
 $('campaign-actions').addEventListener('click',async e=>{const b=e.target.closest('.campaign-save');if(b){try{await updateCampaignAction(b.dataset.id)}catch(x){alert(x.message)}}});
 $('growth-actions').addEventListener('click',async e=>{const b=e.target.closest('.add-campaign');if(b){const a=currentGrowthActions[Number(b.dataset.actionIndex)];if(a)try{await saveCampaignAction(a)}catch(x){alert(x.message)}}});
+$('growth-measure-refresh').addEventListener('click',()=>loadGrowthMeasurements().catch(e=>alert(e.message)));
+$('growth-measure-days').addEventListener('change',()=>loadGrowthMeasurements().catch(e=>alert(e.message)));
+$('growth-measure-collect').addEventListener('click',async()=>{const b=$('growth-measure-collect');b.disabled=true;b.textContent='COLLECTING';try{const r=await fetch('/api/growth-measurements/collect',{method:'POST'}).then(x=>x.json());if(!r.ok)throw new Error(r.error||'Collection failed');b.textContent='SAVED '+r.collected+'/'+r.eligible;await loadGrowthMeasurements()}catch(e){alert(e.message);b.textContent='RETRY'}finally{b.disabled=false}});
 $('campaign-refresh').addEventListener('click',()=>loadCampaignActions().catch(e=>alert(e.message)));
 $('campaign-filter').addEventListener('change',()=>loadCampaignActions().catch(e=>alert(e.message)));
 $('refresh').addEventListener('click',load);$('depth').addEventListener('change',load);$('root').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
