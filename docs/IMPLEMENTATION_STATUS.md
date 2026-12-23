@@ -18,7 +18,7 @@
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
 - Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
 - D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.
-- Latest Cloudflare Worker upload/deployment accepted: `2ebf96f45ae446b48f464334e40a9526` (2026-12-23); includes the Lifestyle network-role endpoint and dashboard panel.
+- Latest Cloudflare Worker upload/deployment accepted: `621a86956da14c6aa6ec11ad2e59c90d` (2026-12-23); includes the Growth Opportunity Engine endpoint and dashboard panel.
 - Channel profiles include daily activity timelines and directional source/destination metrics.
 - Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
 - Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
