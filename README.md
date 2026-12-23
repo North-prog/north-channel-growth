@@ -59,6 +59,7 @@ Never put secret values in Git.
 - `GET /api/channels` — registered channel directory.
 - `GET /api/discovery?root=<chat_id>&limit=50&category=lifestyle_scope` — unconnected channel candidates ranked by observed forward activity; optional root limits the queue to directly adjacent candidates. Lifestyle categories are manually reviewed, never inferred from personal identity.
 - `POST /api/channel-classifications` — owner/admin-only manual classification of a discovered channel as lifestyle, personal-daily, fashion-beauty, music-entertainment, local-community, or other; use `unclassified` to clear a label.
+- `POST /api/channel-access` — owner/admin-only audit record for administrator permission received, revoked, denied, or pending. This records an operator confirmation only; it does not add the bot or grant Telegram access.
 - `GET /api/channel?chat_id=<chat_id>` — channel intelligence profile with directional metrics, top partners, propagated posts, and recent forwards.
 - `GET /api/activity?channel=<chat_id>&days=30` — daily observed forward activity for a channel, in UTC.
 - `GET /api/network?root=<chat_id>&depth=2` — directed network around a root channel; depth is capped at 3.
