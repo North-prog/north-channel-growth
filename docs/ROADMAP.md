@@ -20,6 +20,8 @@
 
 ## Completed — Phase 3: Discovery operations
 
+- Human-reviewed channel taxonomy for lifestyle, personal-daily, fashion/beauty, music/entertainment, local community, and other.
+- Lifestyle-scope and category-specific discovery filters; owner/admin-only classification changes with audit events.
 - Channel intelligence profile with inbound/outbound metrics, strongest source/destination partners, top propagated posts, and recent observed forwards.
 - Explicit channel connection workflow and consent record.
 - Discovered-channel review queue ranked by observed forwards, with root-adjacent filtering and one-click graph exploration.
