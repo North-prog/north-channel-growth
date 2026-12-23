@@ -152,3 +152,5 @@ Returns daily Telegram member-count snapshots and descriptive pre/post observati
 
 ### POST /api/growth-measurements/collect
 Owner/admin-only manual collection. Calls Telegram Bot API `getChatMemberCount` for eligible channels and upserts one daily snapshot per channel. Returns eligible, collected, and failed counts. A scheduled collection runs daily at 03:15 UTC.
+
+Growth-measurement channel records also include sample_count, expected_daily_samples, sample_coverage_pct, and longest_sample_gap_days. Coverage is calculated only between the first and latest stored daily samples in the selected lookback; it is a collection-completeness indicator, not a measure of channel activity.
