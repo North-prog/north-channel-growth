@@ -91,3 +91,12 @@ Per the current project instruction, no tests, live endpoint checks, or Telegram
 - Latest deployment with Real Growth Measurements: Worker version `5cb50ce7-4be6-4242-9c47-73e78461bbdb`, deployment `00d594f0-553d-4eeb-961d-4d5d791e5399`, accepted at 100% traffic on 2026-12-23.
 - D1 migration `0007_channel_growth_snapshots.sql` applied successfully. Daily Cron Trigger `15 3 * * *` (03:15 UTC) configured.
 - Cloudflare settings readback confirmed D1 and all four existing secret bindings; schedule readback confirmed the daily trigger. No functional endpoint checks or manual collection were run.
+
+
+## Campaign measurement precision increment
+
+- Campaign pre/post comparisons support explicit 7-, 14-, and 30-day follow-up windows.
+- Baseline is the latest daily member-count snapshot on or before campaign action creation; follow-up is the first snapshot on or after the selected window target.
+- Missing baseline/follow-up data is reported as an explicit pending state; the system no longer substitutes the first available post-action sample as if it represented a fixed measurement window.
+- Dashboard exposes the measurement-window selector and labels each campaign comparison with its selected window.
+- These remain descriptive member-count deltas and do not establish causal campaign impact.
