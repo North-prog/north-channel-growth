@@ -63,3 +63,6 @@
 Per the current project instruction, no tests, live endpoint checks, or Telegram test messages were run during this increment. The database migration was applied successfully and Worker deployment was accepted. No runtime tests or login attempts were run. Multi-tenant data isolation is not implemented; this is a single-owner private-beta security gate.
 
 - Growth Action Planner endpoint and dashboard panel generate prioritized review tasks from unclassified discovered channels, two-sided connectors, and shared-neighbor pairs. Recommendations expose evidence and explicitly avoid claims about reach, audience overlap, intent, or causal lineage.
+
+- D1 migration `0006_growth_campaign_actions.sql` creates workspace-scoped campaign tracking with status, notes, outcome, priority, evidence, and audit metadata.
+- Growth Campaign Manager APIs and dashboard support adding recommendations, filtering saved items by status, and recording manual progress/outcomes. No automated outreach is performed.
