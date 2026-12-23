@@ -53,6 +53,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
   <div class="panel"><div class="panel-head"><h3>NETWORK ROLES</h3><span>Two-sided connectors and hubs</span></div><div class="list" id="network-insights"><div class="empty">Network role rankings will appear when enough observed links exist.</div></div><div class="foot">Bridge score = inbound partner count × outbound partner count. This is a structural proxy, not audience reach or formal betweenness centrality.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH OPPORTUNITIES</h3><span>Shared network context · review suggestions</span></div><div class="list" id="growth-opportunities"><div class="empty">Potential channel collaborations will appear when classified channels share observed network neighbors.</div></div><div class="foot">A shared neighbor is a structural clue only. It does not establish audience overlap, collaboration intent, or causal forwarding.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH ACTION PLAN</h3><span>Prioritized operator workflow</span></div><div class="list" id="growth-actions"><div class="empty">Action recommendations will appear from observed network data.</div></div><div class="foot">Priorities are review heuristics, not growth predictions. Confirm channel permission explicitly before connecting the bot or collecting channel posts.</div></div>
+  <div class="panel"><div class="panel-head"><h3>GROWTH CAMPAIGN MANAGER</h3><span>Manual execution tracking</span></div><div style="display:flex;gap:8px;align-items:center;padding:12px 14px;flex-wrap:wrap"><select id="campaign-filter" class="field" style="min-width:145px;padding:8px"><option value="">All statuses</option><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="archived">Archived</option></select><button id="campaign-refresh" class="btn">REFRESH</button></div><div class="list" id="campaign-actions"><div class="empty">Save an item from Growth Action Plan to track it here.</div></div><div class="foot">Actions are saved per workspace. Update status, notes and outcomes manually. No outreach or channel changes are automated.</div></div>
   <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div><div class="panel"><div class="panel-head"><h3>MOST PROPAGATED POSTS</h3><span>Distinct destination channels</span></div><div class="list" id="spread"><div class="empty">No propagation data yet.</div></div></div>
  </div>
 </section>
@@ -75,7 +76,7 @@ let graphData=null,resizeObserver,activeProfileId=null;
 function name(n){return n.title|| (n.username?'@'+n.username:n.id)}
 function short(s){return s.length>22?s.slice(0,19)+'…':s}
 function setMetric(id,v){$(id).textContent=Number(v||0).toLocaleString()}
-async function load(){
+let currentGrowthActions=[];\nasync function load(){
  const root=$('root').value.trim(),depth=$('depth').value;
  if(!/^-?\d+$/.test(root)){alert('Enter a numeric Telegram channel ID.');return}
  $('refresh').classList.add('loading');$('graph-label').textContent='Loading network…';
@@ -101,7 +102,7 @@ async function load(){
   renderConnections(network.edges);
   renderNetworkInsights(insights.rankings||[]);
   renderGrowthOpportunities(opportunities.opportunities||[]);
-  renderGrowthActions(growthActions.actions||[]);
+  currentGrowthActions=growthActions.actions||[];\n  renderGrowthActions(currentGrowthActions);\n  await loadCampaignActions();
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
   renderDiscovery(discovery.candidates||[]);
@@ -166,8 +167,41 @@ function renderGrowthActions(actions){
  $('growth-actions').innerHTML=actions.length?actions.map((a,i)=>{
   const ids=(a.channel_ids||[]).map(String);
   const links=ids.map((id,j)=>'<button class="profile" data-profile-id="'+escapeHtml(id)+'">PROFILE '+(j+1)+'</button>').join('');
-  return '<div class="item"><div class="item-main"><strong>#'+(i+1)+' '+escapeHtml(a.title)+'</strong><small>'+escapeHtml(a.channel_label||'Channel review')+' · '+escapeHtml(a.type.replaceAll('_',' '))+'</small><small>'+escapeHtml(a.evidence)+'</small><small>'+escapeHtml(a.recommendation)+'</small></div><span class="count">'+escapeHtml(a.priority)+'</span><div class="item-actions">'+links+'</div></div>';
+  return '<div class="item"><div class="item-main"><strong>#'+(i+1)+' '+escapeHtml(a.title)+'</strong><small>'+escapeHtml(a.channel_label||'Channel review')+' · '+escapeHtml(a.type.replaceAll('_',' '))+'</small><small>'+escapeHtml(a.evidence)+'</small><small>'+escapeHtml(a.recommendation)+'</small></div><span class="count">'+escapeHtml(a.priority)+'</span><div class="item-actions">'+links+'<button class="profile add-campaign" data-action-index="'+i+'">ADD TO CAMPAIGN</button></div></div>';
  }).join(''):'<div class="empty">No actions generated yet. Classify discovered candidates and collect more observed channel forwards.</div>';
+}
+async function loadCampaignActions(){
+ const status=$('campaign-filter').value;
+ const response=await fetch('/api/campaign-actions?limit=50'+(status?'&status='+encodeURIComponent(status):'')).then(r=>r.json());
+ if(!response.ok)throw new Error(response.error||'Campaign actions unavailable');
+ renderCampaignActions(response.actions||[]);
+}
+function campaignActionKey(a){
+ return a.type+':'+(a.channel_ids||[]).map(String).sort().join(':');
+}
+async function saveCampaignAction(a){
+ const response=await fetch('/api/campaign-actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  source_action_type:a.type,title:a.title,priority:a.priority,evidence:a.evidence,
+  channel_ids:a.channel_ids||[],action_key:campaignActionKey(a)
+ })}).then(r=>r.json());
+ if(!response.ok)throw new Error(response.error||'Unable to save action');
+ await loadCampaignActions();
+ alert(response.created?'Added to campaign plan.':'This recommendation is already tracked.');
+}
+function renderCampaignActions(actions){
+ $('campaign-actions').innerHTML=actions.length?actions.map(a=>{
+  const ids=(a.channel_ids||[]).map(String);
+  const links=ids.map((id,i)=>'<button class="profile" data-profile-id="'+escapeHtml(id)+'">PROFILE '+(i+1)+'</button>').join('');
+  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(a.title)+'</strong><small>'+escapeHtml(a.priority)+' · '+escapeHtml(a.source_action_type.replaceAll('_',' '))+' · '+escapeHtml(ids.join(', '))+'</small><small>'+escapeHtml(a.evidence||'No evidence note')+'</small><label style="display:block;margin-top:8px;font-size:11px;color:#aab8c3">STATUS<select class="field campaign-status" data-id="'+escapeHtml(a.id)+'" style="display:block;padding:7px;margin:5px 0 8px"><option value="planned" '+(a.status==='planned'?'selected':'')+'>Planned</option><option value="in_progress" '+(a.status==='in_progress'?'selected':'')+'>In progress</option><option value="blocked" '+(a.status==='blocked'?'selected':'')+'>Blocked</option><option value="completed" '+(a.status==='completed'?'selected':'')+'>Completed</option><option value="archived" '+(a.status==='archived'?'selected':'')+'>Archived</option></select></label><textarea class="field campaign-notes" data-id="'+escapeHtml(a.id)+'" rows="2" placeholder="Operator notes">'+escapeHtml(a.notes||'')+'</textarea><textarea class="field campaign-outcome" data-id="'+escapeHtml(a.id)+'" rows="2" placeholder="Outcome / result">'+escapeHtml(a.outcome||'')+'</textarea><button class="btn campaign-save" data-id="'+escapeHtml(a.id)+'">SAVE UPDATE</button></div><span class="count">'+escapeHtml(a.status.replaceAll('_',' ').toUpperCase())+'</span><div class="item-actions">'+links+'</div></div>';
+ }).join(''):'<div class="empty">No campaign actions in this view. Add recommendations from Growth Action Plan.</div>';
+}
+async function updateCampaignAction(id){
+ const status=document.querySelector('.campaign-status[data-id="'+CSS.escape(id)+'"]').value;
+ const notes=document.querySelector('.campaign-notes[data-id="'+CSS.escape(id)+'"]').value;
+ const outcome=document.querySelector('.campaign-outcome[data-id="'+CSS.escape(id)+'"]').value;
+ const response=await fetch('/api/campaign-actions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status,notes,outcome})}).then(r=>r.json());
+ if(!response.ok)throw new Error(response.error||'Unable to update action');
+ await loadCampaignActions();
 }
 function renderDiscovery(candidates){
  const categories=[['unclassified','Needs review'],['lifestyle','Lifestyle'],['personal-daily','Personal daily'],['fashion-beauty','Fashion & beauty'],['music-entertainment','Music & entertainment'],['local-community','Local community'],['other','Other']];
@@ -273,6 +307,11 @@ function drawGraph(){
  edges.forEach(e=>{const a=map.get(e.source_chat_id),b=map.get(e.destination_chat_id);if(!a||!b)return;const weight=1+4*e.forward_count/max;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#7d9d5a';ctx.globalAlpha=.25+.55*e.forward_count/max;ctx.lineWidth=weight;ctx.stroke();ctx.globalAlpha=1;const ang=Math.atan2(b.y-a.y,b.x-a.x);const x=b.x-Math.cos(ang)*19,y=b.y-Math.sin(ang)*19;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-8,-4);ctx.lineTo(-8,4);ctx.closePath();ctx.fillStyle='#b9f36b';ctx.fill();ctx.restore()});
  nodes.forEach(n=>{const p=map.get(n.id);if(!p)return;const isRoot=n.id===root;ctx.beginPath();ctx.arc(p.x,p.y,isRoot?15:10,0,Math.PI*2);ctx.fillStyle=isRoot?'#b9f36b':'#18232b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=isRoot?'#e1ffb5':'#71d7e8';ctx.stroke();ctx.font=(isRoot?'600 12px':'11px')+' Inter,system-ui';ctx.textAlign='center';ctx.fillStyle=isRoot?'#dfffba':'#cbd5df';ctx.fillText(short(name(n)),p.x,p.y+(isRoot?34:27))});
 }
+$('campaign-actions').addEventListener('change',async e=>{if(e.target.matches('.campaign-status')){const id=e.target.dataset.id;try{await updateCampaignAction(id)}catch(x){alert(x.message)}}});
+$('campaign-actions').addEventListener('click',async e=>{const b=e.target.closest('.campaign-save');if(b){try{await updateCampaignAction(b.dataset.id)}catch(x){alert(x.message)}}});
+$('growth-actions').addEventListener('click',async e=>{const b=e.target.closest('.add-campaign');if(b){const a=currentGrowthActions[Number(b.dataset.actionIndex)];if(a)try{await saveCampaignAction(a)}catch(x){alert(x.message)}}});
+$('campaign-refresh').addEventListener('click',()=>loadCampaignActions().catch(e=>alert(e.message)));
+$('campaign-filter').addEventListener('change',()=>loadCampaignActions().catch(e=>alert(e.message)));
 $('refresh').addEventListener('click',load);$('depth').addEventListener('change',load);$('root').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
 new ResizeObserver(()=>{if(graphData)drawGraph()}).observe($('graph').parentElement);
 load();
