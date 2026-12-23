@@ -67,3 +67,11 @@
 - Claiming access to all public Telegram channels.
 - Treating a missing observed edge as proof that no forward occurred.
 - Equating forward counts with views, impressions or unique audience size.
+
+
+## Growth Opportunity Engine
+
+- [x] Rank classified Lifestyle channel pairs with shared observed network neighbors and no directly observed pairwise edge.
+- [x] Expose shared-neighbor IDs and transparent heuristic score.
+- [ ] Add operator notes and outcome tracking for reviewed collaboration hypotheses.
+- [ ] Add time-window weighting after enough historical observations exist.
