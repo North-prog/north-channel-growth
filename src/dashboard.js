@@ -54,6 +54,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
   <div class="panel"><div class="panel-head"><h3>GROWTH OPPORTUNITIES</h3><span>Shared network context · review suggestions</span></div><div class="list" id="growth-opportunities"><div class="empty">Potential channel collaborations will appear when classified channels share observed network neighbors.</div></div><div class="foot">A shared neighbor is a structural clue only. It does not establish audience overlap, collaboration intent, or causal forwarding.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH ACTION PLAN</h3><span>Prioritized operator workflow</span></div><div class="list" id="growth-actions"><div class="empty">Action recommendations will appear from observed network data.</div></div><div class="foot">Priorities are review heuristics, not growth predictions. Confirm channel permission explicitly before connecting the bot or collecting channel posts.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH CAMPAIGN MANAGER</h3><span>Manual execution tracking</span></div><div style="display:flex;gap:8px;align-items:center;padding:12px 14px;flex-wrap:wrap"><select id="campaign-filter" class="field" style="min-width:145px;padding:8px"><option value="">All statuses</option><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="completed">Completed</option><option value="archived">Archived</option></select><button id="campaign-refresh" class="btn">REFRESH</button></div><div class="list" id="campaign-actions"><div class="empty">Save an item from Growth Action Plan to track it here.</div></div><div class="foot">Actions are saved per workspace. Update status, notes and outcomes manually. No outreach or channel changes are automated.</div></div>
+  <div class="panel"><div class="panel-head"><h3>GROWTH PERFORMANCE INTELLIGENCE</h3><span>Execution metrics · workspace scoped</span></div><div id="campaign-performance" class="list"><div class="empty">Campaign execution metrics will appear here.</div></div><div class="foot">Completion and blocked rates measure workflow progress only. They are not evidence of follower growth, reach, audience response, or causal campaign impact.</div></div>
   <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div><div class="panel"><div class="panel-head"><h3>MOST PROPAGATED POSTS</h3><span>Distinct destination channels</span></div><div class="list" id="spread"><div class="empty">No propagation data yet.</div></div></div>
  </div>
 </section>
@@ -105,6 +106,7 @@ async function load(){
   renderGrowthOpportunities(opportunities.opportunities||[]);
   currentGrowthActions=growthActions.actions||[];\n  renderGrowthActions(currentGrowthActions);
   await loadCampaignActions();
+  await loadCampaignPerformance();
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
   renderDiscovery(discovery.candidates||[]);
@@ -172,6 +174,15 @@ function renderGrowthActions(actions){
   return '<div class="item"><div class="item-main"><strong>#'+(i+1)+' '+escapeHtml(a.title)+'</strong><small>'+escapeHtml(a.channel_label||'Channel review')+' · '+escapeHtml(a.type.replaceAll('_',' '))+'</small><small>'+escapeHtml(a.evidence)+'</small><small>'+escapeHtml(a.recommendation)+'</small></div><span class="count">'+escapeHtml(a.priority)+'</span><div class="item-actions">'+links+'<button class="profile add-campaign" data-action-index="'+i+'">ADD TO CAMPAIGN</button></div></div>';
  }).join(''):'<div class="empty">No actions generated yet. Classify discovered candidates and collect more observed channel forwards.</div>';
 }
+async function loadCampaignPerformance(){
+ const response=await fetch('/api/campaign-performance').then(r=>r.json());
+ if(!response.ok)throw new Error(response.error||'Performance metrics unavailable');
+ const s=response.summary||{};
+ const metric=(label,value)=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>Workspace campaign actions</small></div><span class="count">'+escapeHtml(value)+'</span></div>';
+ const types=(response.by_type||[]).map(x=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(x.action_type.replaceAll('_',' '))+'</strong><small>'+Number(x.completed||0)+' completed · '+Number(x.blocked||0)+' blocked · '+Number(x.in_progress||0)+' active</small></div><span class="count">'+Number(x.total||0)+'</span></div>').join('');
+ const recent=(response.recent_review||[]).map(x=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(x.title)+'</strong><small>'+escapeHtml(x.action_type.replaceAll('_',' '))+' · '+escapeHtml(x.priority)+' · '+escapeHtml(x.status.toUpperCase())+'</small></div><span class="count">'+(x.completed_at?'Completed':'Review')+'</span></div>').join('');
+ $('campaign-performance').innerHTML=metric('TOTAL TRACKED',s.total||0)+metric('COMPLETION RATE',Number(s.completion_rate||0).toFixed(1)+'%')+metric('IN PROGRESS',s.in_progress||0)+metric('BLOCKED',s.blocked||0)+metric('PLANNED',s.planned||0)+metric('AVERAGE COMPLETION',s.avg_completion_hours==null?'—':s.avg_completion_hours+' h')+'<div class="item"><div class="item-main"><strong>BY ACTION TYPE</strong><small>Completed and blocked counts</small></div></div>'+(types||'<div class="empty">No campaign actions recorded yet.</div>')+'<div class="item"><div class="item-main"><strong>RECENT REVIEW</strong><small>Latest completed or blocked actions</small></div></div>'+(recent||'<div class="empty">No completed or blocked actions yet.</div>');
+}
 async function loadCampaignActions(){
  const status=$('campaign-filter').value;
  const response=await fetch('/api/campaign-actions?limit=50'+(status?'&status='+encodeURIComponent(status):'')).then(r=>r.json());
@@ -188,6 +199,7 @@ async function saveCampaignAction(a){
  })}).then(r=>r.json());
  if(!response.ok)throw new Error(response.error||'Unable to save action');
  await loadCampaignActions();
+ await loadCampaignPerformance();
  alert(response.created?'Added to campaign plan.':'This recommendation is already tracked.');
 }
 function renderCampaignActions(actions){
@@ -204,6 +216,7 @@ async function updateCampaignAction(id){
  const response=await fetch('/api/campaign-actions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status,notes,outcome})}).then(r=>r.json());
  if(!response.ok)throw new Error(response.error||'Unable to update action');
  await loadCampaignActions();
+ await loadCampaignPerformance();
 }
 function renderDiscovery(candidates){
  const categories=[['unclassified','Needs review'],['lifestyle','Lifestyle'],['personal-daily','Personal daily'],['fashion-beauty','Fashion & beauty'],['music-entertainment','Music & entertainment'],['local-community','Local community'],['other','Other']];
