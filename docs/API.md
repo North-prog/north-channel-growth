@@ -116,3 +116,16 @@ Optional `category` supports `lifestyle_scope` (default), `all`, `lifestyle`, `p
 ## GET /api/growth-actions
 
 Optional `limit` is clamped to 5–40 (default 20). Returns prioritized operator actions generated from observed forward edges and human-reviewed channel classifications: classify high-activity discovered candidates, review two-sided network connectors, and inspect classified channel pairs sharing observed neighbors. Each action includes its type, priority, evidence, channel IDs, and a suggested review step. Priority is an operational heuristic, not a growth prediction or claim about audience size, owner identity, collaboration intent, or causal forwarding. Discovered channels are not monitored automatically; explicit administrator permission is required before connecting the bot.
+
+
+## GET /api/campaign-actions?status=planned&limit=50
+
+Returns the authenticated workspace's saved growth campaign actions. Optional status is one of `planned`, `in_progress`, `blocked`, `completed`, or `archived`; limit is bounded to 1–100.
+
+## POST /api/campaign-actions
+
+Owner/admin-only. Saves a recommendation into the current workspace with `source_action_type`, `title`, `priority`, optional `evidence`, `channel_ids`, and an optional idempotency `action_key`. New items start as `planned`; repeated action keys do not create duplicates.
+
+## PATCH /api/campaign-actions
+
+Owner/admin-only JSON body: `{ "id": "...", "status": "in_progress", "notes": "...", "outcome": "..." }`. Updates status, operator notes, and outcome; changes are workspace-scoped and audited. No Telegram outreach or channel permission changes are performed.
