@@ -678,6 +678,64 @@ export default {
         score_note: "Bridge score is inbound partner count × outbound partner count. It is a structural two-sided-connectivity proxy, not formal betweenness centrality, audience reach, influence, or proof of causal forwarding." });
     }
 
+    if (url.pathname === "/api/growth-opportunities" && request.method === "GET") {
+      const requestedLimit = Number(url.searchParams.get("limit") || 15);
+      const limit = Number.isFinite(requestedLimit) ? Math.min(40, Math.max(5, Math.trunc(requestedLimit))) : 15;
+      const category = url.searchParams.get("category") || "lifestyle_scope";
+      const allowed = ["lifestyle_scope", "all", "lifestyle", "personal-daily", "fashion-beauty", "music-entertainment", "local-community"];
+      if (!allowed.includes(category)) return json({ ok: false, error: "invalid_category_filter" }, 400);
+      const categorySql = category === "all" ? "" : category === "lifestyle_scope"
+        ? "AND ca.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community') AND cb.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community')"
+        : "AND ca.category = ? AND cb.category = ?";
+      const params = category === "all" || category === "lifestyle_scope" ? [limit] : [category, category, limit];
+      const result = await env.DB.prepare(
+        `WITH memberships AS (
+           SELECT source_chat_id AS channel_id, destination_chat_id AS neighbor_id, forward_count
+             FROM channel_edges
+           UNION ALL
+           SELECT destination_chat_id AS channel_id, source_chat_id AS neighbor_id, forward_count
+             FROM channel_edges
+         ),
+         shared AS (
+           SELECT a.channel_id AS channel_a, b.channel_id AS channel_b,
+                  COUNT(DISTINCT a.neighbor_id) AS shared_neighbor_count,
+                  SUM(a.forward_count + b.forward_count) AS shared_neighbor_forwards,
+                  GROUP_CONCAT(DISTINCT a.neighbor_id) AS shared_neighbor_ids
+             FROM memberships a
+             JOIN memberships b
+               ON b.neighbor_id = a.neighbor_id
+              AND a.channel_id < b.channel_id
+            GROUP BY a.channel_id, b.channel_id
+         )
+         SELECT ca.telegram_chat_id AS channel_a_id, ca.username AS channel_a_username,
+                ca.title AS channel_a_title, caa.category AS channel_a_category,
+                cb.telegram_chat_id AS channel_b_id, cb.username AS channel_b_username,
+                cb.title AS channel_b_title, cbb.category AS channel_b_category,
+                s.shared_neighbor_count, s.shared_neighbor_forwards, s.shared_neighbor_ids,
+                CASE WHEN caa.category = cbb.category THEN 2 ELSE 0 END AS category_match_bonus,
+                (s.shared_neighbor_count * 2) +
+                  CASE WHEN caa.category = cbb.category THEN 2 ELSE 0 END AS opportunity_score
+           FROM shared s
+           JOIN channels ca ON ca.telegram_chat_id = s.channel_a
+           JOIN channels cb ON cb.telegram_chat_id = s.channel_b
+           JOIN channel_classifications caa ON caa.telegram_chat_id = ca.telegram_chat_id
+           JOIN channel_classifications cbb ON cbb.telegram_chat_id = cb.telegram_chat_id
+          WHERE NOT EXISTS (
+            SELECT 1 FROM channel_edges direct
+             WHERE (direct.source_chat_id = s.channel_a AND direct.destination_chat_id = s.channel_b)
+                OR (direct.source_chat_id = s.channel_b AND direct.destination_chat_id = s.channel_a)
+          )
+            ${categorySql}
+          ORDER BY opportunity_score DESC, s.shared_neighbor_count DESC,
+                   s.shared_neighbor_forwards DESC
+          LIMIT ?`
+      ).bind(...params).all();
+      return json({
+        ok: true, category, opportunities: result.results ?? [],
+        scoring_note: "Suggestions rank classified channel pairs with shared observed network neighbors and no directly observed edge between the pair. Same-category pairs receive a small ranking bonus. This is a discovery heuristic, not evidence of audience overlap, mutual interest, collaboration intent, or causal forwarding. Shared-neighbor IDs are included for transparent review."
+      });
+    }
+
     if (url.pathname === "/api/activity" && request.method === "GET") {
       const channel = url.searchParams.get("channel");
       const requestedDays = Number(url.searchParams.get("days") || 30);
