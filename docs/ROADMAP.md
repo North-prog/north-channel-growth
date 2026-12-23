@@ -23,7 +23,7 @@
 - Human-reviewed channel taxonomy for lifestyle, personal-daily, fashion/beauty, music/entertainment, local community, and other.
 - Lifestyle-scope and category-specific discovery filters; owner/admin-only classification changes with audit events.
 - Channel intelligence profile with inbound/outbound metrics, strongest source/destination partners, top propagated posts, and recent observed forwards.
-- Explicit channel connection workflow and consent record.
+- Explicit channel connection workflow and consent record, including an auditable permission status ledger (received, pending, denied, revoked).
 - Discovered-channel review queue ranked by observed forwards, with root-adjacent filtering and one-click graph exploration.
 - Derived first/last-seen timestamps and inbound/outbound connection counts for discovered candidates.
 - Incremental graph expansion in both directions through the discovery queue.
