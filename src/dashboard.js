@@ -185,7 +185,8 @@ async function loadGrowthMeasurements(){
   const label=name(c),delta=c.seven_day_change==null?'7d: —':('7d: '+(c.seven_day_change>0?'+':'')+c.seven_day_change.toLocaleString());
   const total=c.total_change==null?'Awaiting second snapshot':('Period: '+(c.total_change>0?'+':'')+c.total_change.toLocaleString()+(c.total_change_pct==null?'':' ('+c.total_change_pct+'%)'));
   const series=(c.snapshots||[]).slice(-8).map(p=>p.member_count.toLocaleString()+' · '+p.sample_date).join(' / ');
-  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · latest '+(c.latest_count==null?'—':Number(c.latest_count).toLocaleString())+' · '+escapeHtml(c.latest_date||'no sample')+'</small><small>'+escapeHtml(delta)+' · '+escapeHtml(total)+'</small><small>'+escapeHtml(series||'No historical samples yet')+'</small></div><span class="tag">'+escapeHtml(c.category||'UNCLASSIFIED')+'</span></div>';
+  const coverage=c.sample_coverage_pct==null?'coverage: —':('coverage: '+c.sample_coverage_pct+'% · '+c.sample_count+'/'+c.expected_daily_samples+' daily samples · max gap '+c.longest_sample_gap_days+'d');
+  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · latest '+(c.latest_count==null?'—':Number(c.latest_count).toLocaleString())+' · '+escapeHtml(c.latest_date||'no sample')+'</small><small>'+escapeHtml(delta)+' · '+escapeHtml(total)+'</small><small>'+escapeHtml(coverage)+'</small><small>'+escapeHtml(series||'No historical samples yet')+'</small></div><span class="tag">'+escapeHtml(c.category||'UNCLASSIFIED')+'</span></div>';
  }).join('');
  const campaigns=(response.campaign_actions||[]).filter(a=>a.channel_ids?.length).map(a=>{
   const deltas=(a.measured_channels||[]).map(x=>{
