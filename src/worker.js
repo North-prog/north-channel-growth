@@ -309,12 +309,56 @@ async function getNetwork(db, root, depth) {
   };
 }
 
+
+async function collectGrowthSnapshots(env) {
+  if (!env.BOT_TOKEN) throw new Error("telegram_bot_token_not_configured");
+  const eligible = await env.DB.prepare(
+    `SELECT c.telegram_chat_id
+       FROM channels c
+       JOIN channel_access_consents a ON a.telegram_chat_id = c.telegram_chat_id
+      WHERE c.connected_at IS NOT NULL AND a.status = 'permission_received'
+      ORDER BY c.telegram_chat_id LIMIT 250`
+  ).all();
+  let collected = 0, failed = 0;
+  for (const row of eligible.results ?? []) {
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChatMemberCount`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: row.telegram_chat_id })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok || !Number.isInteger(data.result) || data.result < 0) {
+        failed += 1;
+        continue;
+      }
+      await env.DB.prepare(
+        `INSERT INTO channel_growth_snapshots (telegram_chat_id, sample_date, member_count, captured_at, source)
+         VALUES (?, date('now'), ?, datetime('now'), 'telegram_getChatMemberCount')
+         ON CONFLICT(telegram_chat_id, sample_date) DO UPDATE SET
+           member_count = excluded.member_count, captured_at = excluded.captured_at,
+           source = excluded.source`
+      ).bind(row.telegram_chat_id, data.result).run();
+      collected += 1;
+    } catch (error) {
+      failed += 1;
+      console.error("Growth snapshot collection failed for one eligible channel", error);
+    }
+  }
+  return { eligible: eligible.results?.length ?? 0, collected, failed };
+}
+
 const LOGIN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>North Channel Growth · Sign in</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b1117;color:#e8eef3;font:15px Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px}.card{width:min(420px,100%);background:#111c25;border:1px solid #263744;border-radius:18px;padding:30px;box-shadow:0 24px 80px #0007}.mark{color:#b9f36b;font-size:12px;letter-spacing:.18em;font-weight:800}h1{font-size:25px;margin:12px 0 6px}p{color:#9eacb8;line-height:1.55}.field{width:100%;margin:8px 0 14px;padding:13px;border-radius:9px;border:1px solid #344652;background:#0b141b;color:#fff;font:inherit}label{font-size:12px;color:#c5d0d8}button{width:100%;padding:13px;border:0;border-radius:9px;background:#b9f36b;color:#14200c;font-weight:800;cursor:pointer}button:disabled{opacity:.6}#error{color:#ff9d9d;min-height:22px;font-size:13px}.note{font-size:12px;margin-top:22px;color:#788995}</style></head><body><main class="card"><div class="mark">NORTH / INTELLIGENCE</div><h1>Sign in</h1><p>Private workspace access. Your session is encrypted and expires automatically.</p><form id="login"><label for="email">WORKSPACE EMAIL</label><input class="field" id="email" type="email" autocomplete="username" required><label for="password">PASSWORD</label><input class="field" id="password" type="password" autocomplete="current-password" required><button id="submit" type="submit">CONTINUE</button></form><div id="error" role="alert"></div><div class="note">Invite-only private beta · North Channel Growth</div></main><script>
 document.querySelector('#login').addEventListener('submit',async e=>{e.preventDefault();const b=document.querySelector('#submit'),err=document.querySelector('#error');b.disabled=true;b.textContent='SIGNING IN';err.textContent='';try{const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Sign-in failed');location.replace('/')}catch(x){err.textContent=x.message||'Unable to sign in'}finally{b.disabled=false;b.textContent='CONTINUE'}});
 </script></body></html>`;
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(collectGrowthSnapshots(env).catch(error => {
+      console.error("Scheduled growth snapshot run failed", error);
+    }));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
 
@@ -676,6 +720,80 @@ export default {
       ).slice(0, limit);
       return json({ ok: true, category, rankings: ranked,
         score_note: "Bridge score is inbound partner count × outbound partner count. It is a structural two-sided-connectivity proxy, not formal betweenness centrality, audience reach, influence, or proof of causal forwarding." });
+    }
+
+
+    if (url.pathname === "/api/growth-measurements" && request.method === "GET") {
+      const requestedDays = Number(url.searchParams.get("days") || 90);
+      const days = Number.isFinite(requestedDays) ? Math.min(365, Math.max(7, Math.trunc(requestedDays))) : 90;
+      const [channels, snapshots, actions] = await Promise.all([
+        env.DB.prepare(
+          `SELECT c.telegram_chat_id, c.username, c.title, cc.category
+             FROM channels c
+             JOIN channel_access_consents a ON a.telegram_chat_id = c.telegram_chat_id
+             LEFT JOIN channel_classifications cc ON cc.telegram_chat_id = c.telegram_chat_id
+            WHERE c.connected_at IS NOT NULL AND a.status = 'permission_received'
+            ORDER BY COALESCE(c.title, c.username, c.telegram_chat_id) COLLATE NOCASE`
+        ).all(),
+        env.DB.prepare(
+          `SELECT telegram_chat_id, sample_date, member_count, captured_at
+             FROM channel_growth_snapshots
+            WHERE sample_date >= date('now', ?)
+            ORDER BY telegram_chat_id, sample_date ASC`
+        ).bind(`-${days} days`).all(),
+        env.DB.prepare(
+          `SELECT id, title, source_action_type, priority, status, channel_ids_json, created_at, completed_at
+             FROM growth_campaign_actions WHERE workspace_id = ?
+            ORDER BY created_at DESC LIMIT 100`
+        ).bind(session.workspaceId).all()
+      ]);
+      const history = snapshots.results ?? [];
+      const grouped = new Map();
+      for (const row of history) {
+        if (!grouped.has(row.telegram_chat_id)) grouped.set(row.telegram_chat_id, []);
+        grouped.get(row.telegram_chat_id).push(row);
+      }
+      const channelMetrics = (channels.results ?? []).map(channel => {
+        const points = grouped.get(channel.telegram_chat_id) ?? [];
+        const first = points[0] ?? null, latest = points[points.length - 1] ?? null;
+        const weekCutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+        const weekBase = [...points].reverse().find(point => point.sample_date <= weekCutoff) ?? points[0] ?? null;
+        return {
+          ...channel, snapshots: points,
+          latest_count: latest?.member_count ?? null,
+          latest_date: latest?.sample_date ?? null,
+          total_change: first && latest ? latest.member_count - first.member_count : null,
+          total_change_pct: first && first.member_count > 0 && latest ? Number(((latest.member_count - first.member_count) / first.member_count * 100).toFixed(2)) : null,
+          seven_day_change: weekBase && latest ? latest.member_count - weekBase.member_count : null,
+          first_date: first?.sample_date ?? null
+        };
+      });
+      const campaignActions = (actions.results ?? []).map(action => ({
+        ...action,
+        channel_ids: (() => { try { return JSON.parse(action.channel_ids_json || "[]").map(String); } catch { return []; } })()
+      })).map(action => {
+        const impacts = action.channel_ids.map(id => {
+          const points = grouped.get(id) ?? [];
+          const baseline = [...points].reverse().find(point => point.sample_date <= action.created_at.slice(0, 10));
+          const followup = points.find(point => point.sample_date > action.created_at.slice(0, 10));
+          const latest = points[points.length - 1];
+          const comparison = followup ?? (latest && latest.sample_date > action.created_at.slice(0, 10) ? latest : null);
+          return baseline && comparison ? { chat_id: id, baseline_date: baseline.sample_date, baseline_count: baseline.member_count, measured_date: comparison.sample_date, measured_count: comparison.member_count, member_change: comparison.member_count - baseline.member_count } : { chat_id: id, member_change: null };
+        });
+        return { ...action, measured_channels: impacts };
+      });
+      return json({
+        ok: true, days, channels: channelMetrics, campaign_actions: campaignActions,
+        collection: { schedule: "Daily at 03:15 UTC", eligibility: "Only channels with connected bot observations and recorded permission_received consent are sampled.", latest_sample_date: history.length ? history[history.length - 1].sample_date : null },
+        interpretation_note: "Member-count deltas are observed changes between Telegram Bot API snapshots. They are not unique audience, views, engagement, or proof that a campaign caused growth. Campaign comparisons are descriptive pre/post observations only."
+      });
+    }
+
+    if (url.pathname === "/api/growth-measurements/collect" && request.method === "POST") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      const result = await collectGrowthSnapshots(env);
+      await writeAudit(env.DB, session, "growth_measurements_collected", request, "growth_measurements", null);
+      return json({ ok: true, ...result });
     }
 
     if (url.pathname === "/api/campaign-performance" && request.method === "GET") {
