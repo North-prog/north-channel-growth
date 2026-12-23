@@ -678,6 +678,90 @@ export default {
         score_note: "Bridge score is inbound partner count × outbound partner count. It is a structural two-sided-connectivity proxy, not formal betweenness centrality, audience reach, influence, or proof of causal forwarding." });
     }
 
+    if (url.pathname === "/api/growth-actions" && request.method === "GET") {
+      const requestedLimit = Number(url.searchParams.get("limit") || 20);
+      const limit = Number.isFinite(requestedLimit) ? Math.min(40, Math.max(5, Math.trunc(requestedLimit))) : 20;
+      const [unreviewed, bridges, pairs] = await Promise.all([
+        env.DB.prepare(
+          `SELECT c.telegram_chat_id AS chat_id, c.username, c.title,
+                  COUNT(DISTINCT CASE WHEN e.source_chat_id = c.telegram_chat_id THEN e.destination_chat_id ELSE e.source_chat_id END) AS partner_count,
+                  SUM(e.forward_count) AS observed_forwards
+             FROM channels c
+             JOIN channel_edges e ON e.source_chat_id = c.telegram_chat_id OR e.destination_chat_id = c.telegram_chat_id
+             LEFT JOIN channel_classifications cc ON cc.telegram_chat_id = c.telegram_chat_id
+            WHERE cc.telegram_chat_id IS NULL AND c.connected_at IS NULL
+            GROUP BY c.telegram_chat_id, c.username, c.title
+            ORDER BY observed_forwards DESC, partner_count DESC LIMIT ?`
+        ).bind(limit).all(),
+        env.DB.prepare(
+          `SELECT c.telegram_chat_id AS chat_id, c.username, c.title, cc.category,
+                  COUNT(DISTINCT CASE WHEN e.destination_chat_id = c.telegram_chat_id THEN e.source_chat_id END) AS inbound_partners,
+                  COUNT(DISTINCT CASE WHEN e.source_chat_id = c.telegram_chat_id THEN e.destination_chat_id END) AS outbound_partners,
+                  SUM(CASE WHEN e.destination_chat_id = c.telegram_chat_id THEN e.forward_count ELSE 0 END) AS inbound_forwards,
+                  SUM(CASE WHEN e.source_chat_id = c.telegram_chat_id THEN e.forward_count ELSE 0 END) AS outbound_forwards
+             FROM channels c JOIN channel_classifications cc ON cc.telegram_chat_id = c.telegram_chat_id
+             JOIN channel_edges e ON e.source_chat_id = c.telegram_chat_id OR e.destination_chat_id = c.telegram_chat_id
+            WHERE cc.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community')
+            GROUP BY c.telegram_chat_id, c.username, c.title, cc.category
+            ORDER BY (COUNT(DISTINCT CASE WHEN e.destination_chat_id = c.telegram_chat_id THEN e.source_chat_id END) *
+                      COUNT(DISTINCT CASE WHEN e.source_chat_id = c.telegram_chat_id THEN e.destination_chat_id END)) DESC
+            LIMIT ?`
+        ).bind(limit).all(),
+        env.DB.prepare(
+          `WITH memberships AS (
+             SELECT source_chat_id AS channel_id, destination_chat_id AS neighbor_id FROM channel_edges
+             UNION ALL
+             SELECT destination_chat_id AS channel_id, source_chat_id AS neighbor_id FROM channel_edges
+           )
+           SELECT a.channel_id AS channel_a, b.channel_id AS channel_b,
+                  COUNT(DISTINCT a.neighbor_id) AS shared_neighbors
+             FROM memberships a JOIN memberships b
+               ON b.neighbor_id = a.neighbor_id AND a.channel_id < b.channel_id
+             JOIN channel_classifications ca ON ca.telegram_chat_id = a.channel_id
+             JOIN channel_classifications cb ON cb.telegram_chat_id = b.channel_id
+            WHERE ca.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community')
+              AND cb.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community')
+              AND NOT EXISTS (SELECT 1 FROM channel_edges x WHERE
+                (x.source_chat_id=a.channel_id AND x.destination_chat_id=b.channel_id) OR
+                (x.source_chat_id=b.channel_id AND x.destination_chat_id=a.channel_id))
+            GROUP BY a.channel_id,b.channel_id
+            ORDER BY shared_neighbors DESC LIMIT ?`
+        ).bind(limit).all()
+      ]);
+      const actions = [];
+      for (const c of unreviewed.results ?? []) actions.push({
+        type: "CLASSIFY_CANDIDATE", priority: Number(c.observed_forwards) >= 5 ? "HIGH" : "MEDIUM",
+        title: "Review and classify discovered channel",
+        evidence: String(c.observed_forwards || 0) + " observed forwards · " + String(c.partner_count || 0) + " observed network partners",
+        channel_ids: [c.chat_id], channel_label: c.username ? "@" + c.username : (c.title || c.chat_id),
+        recommendation: "Review public channel content, then assign a human-reviewed category in Discovery. Do not infer owner attributes."
+      });
+      for (const c of bridges.results ?? []) {
+        const inbound = Number(c.inbound_partners || 0), outbound = Number(c.outbound_partners || 0);
+        if (inbound && outbound) actions.push({
+          type: "REVIEW_NETWORK_BRIDGE", priority: inbound * outbound >= 6 ? "HIGH" : "MEDIUM",
+          title: "Review two-sided network connector",
+          evidence: inbound + " inbound partners · " + outbound + " outbound partners",
+          channel_ids: [c.chat_id], channel_label: c.username ? "@" + c.username : (c.title || c.chat_id),
+          recommendation: "Inspect the channel profile and observed connections. Treat this as a graph connector candidate, not proof of influence or reach."
+        });
+      }
+      for (const p of pairs.results ?? []) actions.push({
+        type: "REVIEW_CHANNEL_PAIR", priority: Number(p.shared_neighbors) >= 2 ? "MEDIUM" : "LOW",
+        title: "Review a shared-neighbor channel pair",
+        evidence: String(p.shared_neighbors) + " shared observed network neighbors",
+        channel_ids: [p.channel_a, p.channel_b], channel_label: String(p.channel_a) + " ↔ " + String(p.channel_b),
+        recommendation: "Review both profiles before considering an introduction or collaboration. Shared neighbors do not establish audience overlap or intent."
+      });
+      const priorityRank = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+      const typeRank = { CLASSIFY_CANDIDATE: 0, REVIEW_NETWORK_BRIDGE: 1, REVIEW_CHANNEL_PAIR: 2 };
+      actions.sort((a,b) => priorityRank[a.priority] - priorityRank[b.priority] || typeRank[a.type] - typeRank[b.type]);
+      return json({
+        ok: true, actions: actions.slice(0, limit), count: Math.min(actions.length, limit),
+        planning_note: "Priorities are operational review heuristics based only on observed channel-forward data and human classifications. They are not predictions of growth, audience size, owner identity, collaboration intent, or causal forwarding. Unreviewed discovered channels are not monitored automatically; explicit administrator permission is required before connecting the bot."
+      });
+    }
+
     if (url.pathname === "/api/growth-opportunities" && request.method === "GET") {
       const requestedLimit = Number(url.searchParams.get("limit") || 15);
       const limit = Number.isFinite(requestedLimit) ? Math.min(40, Math.max(5, Math.trunc(requestedLimit))) : 15;
