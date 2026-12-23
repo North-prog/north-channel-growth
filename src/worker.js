@@ -498,17 +498,42 @@ export default {
 
     if (url.pathname === "/api/channels" && request.method === "GET") {
       const result = await env.DB.prepare(
-        `SELECT telegram_chat_id, username, title, connected_at,
-                CASE WHEN connected_at IS NOT NULL THEN 1 ELSE 0 END AS connected
-           FROM channels
-          ORDER BY connected DESC, COALESCE(title, username, telegram_chat_id) COLLATE NOCASE
+        `SELECT c.telegram_chat_id, c.username, c.title, c.connected_at,
+                CASE WHEN c.connected_at IS NOT NULL THEN 1 ELSE 0 END AS connected,
+                cc.category AS category, cc.notes AS classification_notes
+           FROM channels c
+           LEFT JOIN channel_classifications cc ON cc.telegram_chat_id = c.telegram_chat_id
+          ORDER BY connected DESC, COALESCE(c.title, c.username, c.telegram_chat_id) COLLATE NOCASE
           LIMIT 250`
       ).all();
       return json({ ok: true, channels: result.results ?? [] });
     }
 
+    if (url.pathname === "/api/channel-classifications" && request.method === "POST") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+      const chatId = String(body.chat_id || "").trim();
+      const category = String(body.category || "").trim();
+      const allowed = ["lifestyle", "personal-daily", "fashion-beauty", "music-entertainment", "local-community", "other", "unclassified"];
+      if (!/^-?\d+$/.test(chatId)) return json({ ok: false, error: "invalid_chat_id" }, 400);
+      if (!allowed.includes(category)) return json({ ok: false, error: "invalid_category" }, 400);
+      const exists = await env.DB.prepare("SELECT telegram_chat_id FROM channels WHERE telegram_chat_id = ?").bind(chatId).first();
+      if (!exists) return json({ ok: false, error: "channel_not_found" }, 404);
+      if (category === "unclassified") {
+        await env.DB.prepare("DELETE FROM channel_classifications WHERE telegram_chat_id = ?").bind(chatId).run();
+      } else {
+        const notes = String(body.notes || "").trim().slice(0, 280);
+        await env.DB.prepare("INSERT INTO channel_classifications (telegram_chat_id, category, notes, reviewed_by, updated_at) VALUES (?, ?, ?, ?, datetime('now')) ON CONFLICT(telegram_chat_id) DO UPDATE SET category = excluded.category, notes = excluded.notes, reviewed_by = excluded.reviewed_by, updated_at = datetime('now')").bind(chatId, category, notes || null, session.email).run();
+      }
+      await writeAudit(env.DB, session, "channel_classified", request, "channel", chatId);
+      return json({ ok: true, chat_id: chatId, category });
+    }
     if (url.pathname === "/api/discovery" && request.method === "GET") {
       const root = url.searchParams.get("root");
+      const category = url.searchParams.get("category");
+      const validCategories = ["lifestyle", "personal-daily", "fashion-beauty", "music-entertainment", "local-community", "other", "unclassified", "lifestyle_scope"];
+      if (category && !validCategories.includes(category)) return json({ ok: false, error: "invalid_category_filter" }, 400);
       const requestedLimit = Number(url.searchParams.get("limit") || 50);
       const limit = Number.isFinite(requestedLimit)
         ? Math.min(200, Math.max(1, Math.trunc(requestedLimit)))
@@ -526,9 +551,16 @@ export default {
            )`
         : "";
       if (root) params.push(root, root);
+      const categoryFilter = category === "unclassified"
+        ? "AND cc.category IS NULL"
+        : category === "lifestyle_scope"
+          ? "AND cc.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community')"
+          : category ? "AND cc.category = ?" : "";
+      if (category && category !== "unclassified" && category !== "lifestyle_scope") params.push(category);
 
       const result = await env.DB.prepare(
         `SELECT c.telegram_chat_id, c.username, c.title, c.connected_at,
+                cc.category AS category, cc.notes AS classification_notes,
                 COALESCE(o.outbound_forwards, 0) AS outbound_forwards,
                 COALESCE(i.inbound_forwards, 0) AS inbound_forwards,
                 COALESCE(o.outbound_connections, 0) AS outbound_connections,
@@ -548,6 +580,7 @@ export default {
                   ELSE i.last_seen_at
                 END AS last_seen_at
            FROM channels c
+           LEFT JOIN channel_classifications cc ON cc.telegram_chat_id = c.telegram_chat_id
            LEFT JOIN (
              SELECT source_chat_id AS chat_id, SUM(forward_count) AS outbound_forwards,
                     COUNT(*) AS outbound_connections, MIN(first_seen_at) AS first_seen_at,
@@ -560,7 +593,7 @@ export default {
                     MAX(last_seen_at) AS last_seen_at
                FROM channel_edges GROUP BY destination_chat_id
            ) i ON i.chat_id = c.telegram_chat_id
-          WHERE c.connected_at IS NULL ${rootFilter}
+          WHERE c.connected_at IS NULL ${rootFilter} ${categoryFilter}
           ORDER BY observed_forwards DESC, last_seen_at DESC
           LIMIT ?`
       ).bind(...params, limit).all();
