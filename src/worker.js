@@ -760,8 +760,21 @@ export default {
         const first = points[0] ?? null, latest = points[points.length - 1] ?? null;
         const weekCutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
         const weekBase = [...points].reverse().find(point => point.sample_date <= weekCutoff) ?? points[0] ?? null;
+        const expectedSamples = first && latest
+          ? Math.max(1, Math.round((Date.parse(latest.sample_date + "T00:00:00Z") - Date.parse(first.sample_date + "T00:00:00Z")) / 86400000) + 1)
+          : points.length;
+        const gaps = points.slice(1).map((point, index) =>
+          Math.max(0, Math.round((Date.parse(point.sample_date + "T00:00:00Z") - Date.parse(points[index].sample_date + "T00:00:00Z")) / 86400000) - 1)
+        );
+        const sampleCoveragePct = expectedSamples
+          ? Number((points.length / expectedSamples * 100).toFixed(1))
+          : null;
         return {
           ...channel, snapshots: points,
+          sample_count: points.length,
+          expected_daily_samples: expectedSamples,
+          sample_coverage_pct: sampleCoveragePct,
+          longest_sample_gap_days: gaps.length ? Math.max(...gaps) : 0,
           latest_count: latest?.member_count ?? null,
           latest_date: latest?.sample_date ?? null,
           total_change: first && latest ? latest.member_count - first.member_count : null,
