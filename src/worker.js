@@ -726,6 +726,8 @@ export default {
     if (url.pathname === "/api/growth-measurements" && request.method === "GET") {
       const requestedDays = Number(url.searchParams.get("days") || 90);
       const days = Number.isFinite(requestedDays) ? Math.min(365, Math.max(7, Math.trunc(requestedDays))) : 90;
+      const requestedWindow = Number(url.searchParams.get("window_days") || 7);
+      const windowDays = [7, 14, 30].includes(requestedWindow) ? requestedWindow : 7;
       const [channels, snapshots, actions] = await Promise.all([
         env.DB.prepare(
           `SELECT c.telegram_chat_id, c.username, c.title, cc.category
@@ -772,18 +774,26 @@ export default {
         ...action,
         channel_ids: (() => { try { return JSON.parse(action.channel_ids_json || "[]").map(String); } catch { return []; } })()
       })).map(action => {
+        const actionDate = action.created_at.slice(0, 10);
+        const followupTarget = new Date(Date.parse(actionDate + "T00:00:00Z") + windowDays * 86400000).toISOString().slice(0, 10);
         const impacts = action.channel_ids.map(id => {
           const points = grouped.get(id) ?? [];
-          const baseline = [...points].reverse().find(point => point.sample_date <= action.created_at.slice(0, 10));
-          const followup = points.find(point => point.sample_date > action.created_at.slice(0, 10));
-          const latest = points[points.length - 1];
-          const comparison = followup ?? (latest && latest.sample_date > action.created_at.slice(0, 10) ? latest : null);
-          return baseline && comparison ? { chat_id: id, baseline_date: baseline.sample_date, baseline_count: baseline.member_count, measured_date: comparison.sample_date, measured_count: comparison.member_count, member_change: comparison.member_count - baseline.member_count } : { chat_id: id, member_change: null };
+          const baseline = [...points].reverse().find(point => point.sample_date <= actionDate);
+          const followup = points.find(point => point.sample_date >= followupTarget);
+          if (!baseline) return { chat_id: id, member_change: null, measurement_status: "awaiting_baseline", followup_target_date: followupTarget };
+          if (!followup) return { chat_id: id, member_change: null, baseline_date: baseline.sample_date, baseline_count: baseline.member_count, measurement_status: "awaiting_followup", followup_target_date: followupTarget };
+          return {
+            chat_id: id, baseline_date: baseline.sample_date, baseline_count: baseline.member_count,
+            measured_date: followup.sample_date, measured_count: followup.member_count,
+            member_change: followup.member_count - baseline.member_count,
+            measurement_status: "measured", followup_target_date: followupTarget,
+            actual_elapsed_days: Math.round((Date.parse(followup.sample_date + "T00:00:00Z") - Date.parse(actionDate + "T00:00:00Z")) / 86400000)
+          };
         });
         return { ...action, measured_channels: impacts };
       });
       return json({
-        ok: true, days, channels: channelMetrics, campaign_actions: campaignActions,
+        ok: true, days, window_days: windowDays, channels: channelMetrics, campaign_actions: campaignActions,
         collection: { schedule: "Daily at 03:15 UTC", eligibility: "Only channels with connected bot observations and recorded permission_received consent are sampled.", latest_sample_date: history.length ? history[history.length - 1].sample_date : null },
         interpretation_note: "Member-count deltas are observed changes between Telegram Bot API snapshots. They are not unique audience, views, engagement, or proof that a campaign caused growth. Campaign comparisons are descriptive pre/post observations only."
       });
