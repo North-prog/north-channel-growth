@@ -52,6 +52,13 @@ The raw update copy stored by this Worker sanitizes non-channel forward origins.
 - Classification is a channel-content label only. The system does not infer a channel owner's age, gender, identity, relationships, or private traits.
 - Classification changes are auditable and do not connect to or monitor the channel. Bot access still requires explicit administrator permission.
 
+## Channel access permission ledger
+
+- The discovery queue separates content classification from administrator permission.
+- Owner/admin operators can record permission received, pending, denied, or revoked for a discovered channel.
+- Each change stores the operator, timestamp, optional note, and an audit event.
+- A permission record is not proof independently verified by Telegram and does not add the bot or grant access. The bot becomes connected only after Telegram delivers a channel post update.
+
 ## Expansion strategy
 
 1. Keep the existing starting channel connected.
