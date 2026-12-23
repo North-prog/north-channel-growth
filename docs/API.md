@@ -129,3 +129,8 @@ Owner/admin-only. Saves a recommendation into the current workspace with `source
 ## PATCH /api/campaign-actions
 
 Owner/admin-only JSON body: `{ "id": "...", "status": "in_progress", "notes": "...", "outcome": "..." }`. Updates status, operator notes, and outcome; changes are workspace-scoped and audited. No Telegram outreach or channel permission changes are performed.
+
+
+## GET /api/campaign-performance
+
+Returns workspace-scoped campaign execution metrics: counts by status, completion rate excluding archived actions, average elapsed time from action creation to completion, breakdowns by action type and priority, and recent completed/blocked items. This measures operational workflow progress only. It does not measure follower growth, reach, audience response, or causal campaign impact; free-text outcomes are not automatically scored.
