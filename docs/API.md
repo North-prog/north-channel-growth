@@ -136,9 +136,9 @@ Owner/admin-only JSON body: `{ "id": "...", "status": "in_progress", "notes": ".
 Returns workspace-scoped campaign execution metrics: counts by status, completion rate excluding archived actions, average elapsed time from action creation to completion, breakdowns by action type and priority, and recent completed/blocked items. This measures operational workflow progress only. It does not measure follower growth, reach, audience response, or causal campaign impact; free-text outcomes are not automatically scored.
 
 
-## GET /api/growth-measurements?days=90
+## GET /api/growth-measurements?days=90&window_days=7
 
-Returns daily Telegram channel member-count snapshots and descriptive pre/post observations for saved campaign actions. The window is clamped to 7–365 days. Data is limited to channels with a non-null connected_at timestamp and an administrator-recorded `permission_received` consent. It reports member counts and deltas, not views, engagement, unique reach, or causal campaign impact.
+Returns daily Telegram member-count snapshots for channels that are both connected to the bot and have recorded `permission_received` consent. The `days` parameter is bounded from 7 to 365. Includes latest member counts, 7-day and selected-period changes, and campaign comparisons using a selectable 7-, 14-, or 30-day follow-up window. The baseline is the latest snapshot on or before campaign action creation; the follow-up is the first snapshot on or after the window target. Comparisons without both samples are explicitly marked as awaiting baseline or follow-up rather than using an earlier sample.
 
 ## POST /api/growth-measurements/collect
 
