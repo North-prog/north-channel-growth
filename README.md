@@ -57,7 +57,8 @@ Never put secret values in Git.
 - `POST /telegram/webhook` — authenticated Telegram webhook.
 - `GET /api/overview` — connected/discovered channel, edge and forward totals.
 - `GET /api/channels` — registered channel directory.
-- `GET /api/discovery?root=<chat_id>&limit=50` — unconnected channel candidates ranked by observed forward activity; optional root limits the queue to directly adjacent candidates.
+- `GET /api/discovery?root=<chat_id>&limit=50&category=lifestyle_scope` — unconnected channel candidates ranked by observed forward activity; optional root limits the queue to directly adjacent candidates. Lifestyle categories are manually reviewed, never inferred from personal identity.
+- `POST /api/channel-classifications` — owner/admin-only manual classification of a discovered channel as lifestyle, personal-daily, fashion-beauty, music-entertainment, local-community, or other; use `unclassified` to clear a label.
 - `GET /api/channel?chat_id=<chat_id>` — channel intelligence profile with directional metrics, top partners, propagated posts, and recent forwards.
 - `GET /api/activity?channel=<chat_id>&days=30` — daily observed forward activity for a channel, in UTC.
 - `GET /api/network?root=<chat_id>&depth=2` — directed network around a root channel; depth is capped at 3.
