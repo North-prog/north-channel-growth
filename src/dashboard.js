@@ -51,6 +51,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
  <div class="side">
   <div class="panel"><div class="panel-head"><h3>LIFESTYLE DISCOVERY</h3><select id="discovery-category" class="field" style="min-width:145px;padding:6px 8px"><option value="">All discovered</option><option value="lifestyle_scope">Lifestyle channels</option><option value="lifestyle">Lifestyle</option><option value="personal-daily">Personal daily</option><option value="fashion-beauty">Fashion &amp; beauty</option><option value="music-entertainment">Music &amp; entertainment</option><option value="local-community">Local community</option><option value="other">Other</option><option value="unclassified">Needs review</option></select></div><div class="list" id="discovery"><div class="empty">No discovered channels waiting for review.</div></div></div>\n  <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
   <div class="panel"><div class="panel-head"><h3>NETWORK ROLES</h3><span>Two-sided connectors and hubs</span></div><div class="list" id="network-insights"><div class="empty">Network role rankings will appear when enough observed links exist.</div></div><div class="foot">Bridge score = inbound partner count × outbound partner count. This is a structural proxy, not audience reach or formal betweenness centrality.</div></div>
+  <div class="panel"><div class="panel-head"><h3>GROWTH OPPORTUNITIES</h3><span>Shared network context · review suggestions</span></div><div class="list" id="growth-opportunities"><div class="empty">Potential channel collaborations will appear when classified channels share observed network neighbors.</div></div><div class="foot">A shared neighbor is a structural clue only. It does not establish audience overlap, collaboration intent, or causal forwarding.</div></div>
   <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div><div class="panel"><div class="panel-head"><h3>MOST PROPAGATED POSTS</h3><span>Distinct destination channels</span></div><div class="list" id="spread"><div class="empty">No propagation data yet.</div></div></div>
  </div>
 </section>
@@ -78,14 +79,15 @@ async function load(){
  if(!/^-?\d+$/.test(root)){alert('Enter a numeric Telegram channel ID.');return}
  $('refresh').classList.add('loading');$('graph-label').textContent='Loading network…';
  try{
-  const [network,overview,channels,spread,discovery,clusters,insights]=await Promise.all([
+  const [network,overview,channels,spread,discovery,clusters,insights,opportunities]=await Promise.all([
    fetch('/api/network?root='+encodeURIComponent(root)+'&depth='+depth).then(r=>r.json()),
    fetch('/api/overview').then(r=>r.json()),
    fetch('/api/channels').then(r=>r.json()),
    fetch('/api/propagation?channel='+encodeURIComponent(root)+'&days=30&limit=10').then(r=>r.json()),
    fetch('/api/discovery?root='+encodeURIComponent(root)+'&limit=30'+($('discovery-category').value?'&category='+encodeURIComponent($('discovery-category').value):'')).then(r=>r.json()),
    fetch('/api/content-clusters?days='+$('cluster-days').value+'&limit=20').then(r=>r.json()),
-   fetch('/api/network-insights?category=lifestyle_scope&limit=12').then(r=>r.json())
+   fetch('/api/network-insights?category=lifestyle_scope&limit=12').then(r=>r.json()),
+   fetch('/api/growth-opportunities?category=lifestyle_scope&limit=15').then(r=>r.json())
   ]);
   if(!network.ok||!overview.ok||!channels.ok)throw new Error('API response error');
   graphData=network;
@@ -96,6 +98,7 @@ async function load(){
   $('graph-label').textContent=name(network.nodes.find(n=>n.id===root)||{id:root})+' · '+depth+' hops';
   renderConnections(network.edges);
   renderNetworkInsights(insights.rankings||[]);
+  renderGrowthOpportunities(opportunities.opportunities||[]);
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
   renderDiscovery(discovery.candidates||[]);
@@ -147,6 +150,14 @@ function renderNetworkInsights(rows){
   const forwards=Number(r.inbound_forwards)+Number(r.outbound_forwards);
   return '<div class="item"><div class="item-main"><strong>#'+(i+1)+' '+escapeHtml(label)+'</strong><small>'+escapeHtml(r.network_role)+' · '+escapeHtml(r.category||'unclassified')+'</small><small>'+Number(r.inbound_partners).toLocaleString()+' inbound / '+Number(r.outbound_partners).toLocaleString()+' outbound partners · '+forwards.toLocaleString()+' observed forwards</small></div><span class="count">'+Number(r.bridge_score).toLocaleString()+'<small style="display:block">bridge</small></span><button class="profile" data-profile-id="'+escapeHtml(r.chat_id)+'">PROFILE</button></div>';
  }).join(''):'<div class="empty">No classified Lifestyle channels with observed network links yet. Classify candidates in Discovery to include them.</div>';
+}
+function renderGrowthOpportunities(rows){
+ $('growth-opportunities').innerHTML=rows.length?rows.map((r,i)=>{
+  const a=name({id:r.channel_a_id,username:r.channel_a_username,title:r.channel_a_title});
+  const b=name({id:r.channel_b_id,username:r.channel_b_username,title:r.channel_b_title});
+  const shared=String(r.shared_neighbor_ids||'').split(',').filter(Boolean);
+  return '<div class="item"><div class="item-main"><strong>#'+(i+1)+' '+escapeHtml(a)+' ↔ '+escapeHtml(b)+'</strong><small>'+escapeHtml(r.channel_a_category)+' · '+escapeHtml(r.channel_b_category)+'</small><small>'+Number(r.shared_neighbor_count).toLocaleString()+' shared network neighbors · '+Number(r.shared_neighbor_forwards).toLocaleString()+' related observed forwards</small><small>Shared node IDs: '+escapeHtml(shared.join(', ')||'—')+'</small></div><span class="count">'+Number(r.opportunity_score).toLocaleString()+'<small style="display:block">score</small></span><div class="item-actions"><button class="profile" data-profile-id="'+escapeHtml(r.channel_a_id)+'">A PROFILE</button><button class="profile" data-profile-id="'+escapeHtml(r.channel_b_id)+'">B PROFILE</button></div></div>';
+ }).join(''):'<div class="empty">No qualified pairs yet. Classify more lifestyle candidates and collect additional observed channel-to-channel forwards.</div>';
 }
 function renderDiscovery(candidates){
  const categories=[['unclassified','Needs review'],['lifestyle','Lifestyle'],['personal-daily','Personal daily'],['fashion-beauty','Fashion & beauty'],['music-entertainment','Music & entertainment'],['local-community','Local community'],['other','Other']];
