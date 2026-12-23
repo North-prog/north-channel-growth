@@ -12,7 +12,7 @@
 - Existing captured posts were retained; no existing rows were deleted.
 - Dashboard is served at `/` and `/dashboard`.
 - Dashboard includes network visualization, adjustable hop depth, connected/discovered channel counts, strongest observed connections, channel registry, and most-propagated-post ranking.
-- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/network-insights`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, `/api/propagation`, `/api/content-clusters`, `/api/content-cluster`, and `/api/compare`.
+- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/network-insights`, `/api/growth-opportunities`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, `/api/propagation`, `/api/content-clusters`, `/api/content-cluster`, and `/api/compare`.
 - New forwards store one-way SHA-256 fingerprints of normalized substantive text; raw text is not returned by cluster APIs.
 - Repeated-content clusters require exact normalized-text matches across at least two distinct source channels.
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
@@ -37,7 +37,7 @@
 - Added authenticated workspace summary and owner/admin audit APIs.
 - No external signup or invitations are enabled.
 
-- Lifestyle network-role ranking endpoint and dashboard panel report inbound/outbound partner counts, observed forwards, and a clearly qualified two-sided bridge proxy.
+- Lifestyle network-role ranking endpoint and dashboard panel report inbound/outbound partner counts, observed forwards, and a clearly qualified two-sided bridge proxy.\n- Growth Opportunity Engine ranks pairs of human-classified Lifestyle channels that share observed network neighbors but have no directly observed edge between them; the score is explicitly a discovery heuristic, not a collaboration or audience-overlap claim.
 
 ## Data collection boundaries
 
