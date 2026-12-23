@@ -12,13 +12,13 @@
 - Existing captured posts were retained; no existing rows were deleted.
 - Dashboard is served at `/` and `/dashboard`.
 - Dashboard includes network visualization, adjustable hop depth, connected/discovered channel counts, strongest observed connections, channel registry, and most-propagated-post ranking.
-- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, `/api/propagation`, `/api/content-clusters`, `/api/content-cluster`, and `/api/compare`.
+- APIs include `/api/overview`, `/api/channels`, `/api/network`, `/api/network-insights`, `/api/forwards`, `/api/spread`, `/api/discovery`, `/api/channel`, `/api/activity`, `/api/propagation`, `/api/content-clusters`, `/api/content-cluster`, and `/api/compare`.
 - New forwards store one-way SHA-256 fingerprints of normalized substantive text; raw text is not returned by cluster APIs.
 - Repeated-content clusters require exact normalized-text matches across at least two distinct source channels.
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
 - Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
 - D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.
-- Latest Cloudflare deployment accepted: `dd19d60ece8b4415a9488832df203d0b`.
+- Latest Cloudflare Worker upload/deployment accepted: `2ebf96f45ae446b48f464334e40a9526` (2026-12-23); includes the Lifestyle network-role endpoint and dashboard panel.
 - Channel profiles include daily activity timelines and directional source/destination metrics.
 - Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
 - Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
@@ -28,10 +28,9 @@
 ## Private-beta security foundation
 
 - Dashboard and all analytics API routes are session-protected; webhook and health remain public by design.
-- Latest Worker deployment accepted: `1522644a5dbb4af1992bb349ee827a1e`.
-- Owner login is not yet usable until `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD` are configured as Worker secrets.
+- Owner login secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD` are configured as Worker secrets; the owner has previously confirmed successful dashboard sign-in.
 - Added D1 tables for workspaces, users, workspace roles, sessions, login throttling, and audit events.
-- Applied migration `0003_private_workspace_auth.sql` to production D1.
+- Applied migrations `0003_private_workspace_auth.sql` and `0005_channel_access_consents.sql` to production D1.
 - Owner login is invite-only and configured through Worker secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD`.
 - Sessions use hashed opaque tokens, seven-day expiry, Secure/HttpOnly/SameSite=Strict cookies, and server-side revocation.
 - Login/logout events are audited; login attempts are rate-limited by hashed client IP.
@@ -51,7 +50,7 @@
 ## Not yet implemented
 
 - Authenticated dashboard and user/workspace accounts.
-- Explicit channel-owner consent and connection workflow. The discovery queue does not itself grant access; an administrator must add the bot to a channel.
+- Permission status ledger records administrator consent status and audit history. It does not itself grant Telegram access; an administrator must add the bot to a channel.
 - SaaS tenant isolation and billing.
 - Historical import/backfill from authorized data exports.
 - Public channel discovery crawler.
