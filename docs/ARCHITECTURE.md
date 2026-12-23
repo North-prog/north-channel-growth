@@ -44,6 +44,14 @@ Duplicate webhook deliveries are idempotent through `webhook_events` and the uni
 
 The raw update copy stored by this Worker sanitizes non-channel forward origins. Channel-origin metadata is retained because it is required to build the graph.
 
+## Lifestyle discovery taxonomy
+
+- Newly discovered channels remain unclassified until an owner/admin reviews their public channel content.
+- The reviewer can assign a coarse content category: lifestyle, personal-daily, fashion/beauty, music/entertainment, local community, or other.
+- The discovery queue can be filtered to the lifestyle scope or an individual category.
+- Classification is a channel-content label only. The system does not infer a channel owner's age, gender, identity, relationships, or private traits.
+- Classification changes are auditable and do not connect to or monitor the channel. Bot access still requires explicit administrator permission.
+
 ## Expansion strategy
 
 1. Keep the existing starting channel connected.
