@@ -18,7 +18,7 @@
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
 - Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
 - D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.
-- Latest Cloudflare Worker upload/deployment accepted: `878dbbbb-7c3a-4eed-9c44-6409644f2abc` (2026-12-23); includes the Growth Opportunity Engine, Growth Action Planner, and Growth Campaign Manager.
+- Latest Cloudflare Worker upload/deployment accepted: `5cb50ce7-4be6-4242-9c47-73e78461bbdb` (2026-12-23); includes the Growth Opportunity Engine, Growth Action Planner, and Growth Campaign Manager.
 - Channel profiles include daily activity timelines and directional source/destination metrics.
 - Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
 - Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
@@ -30,7 +30,7 @@
 - Dashboard and all analytics API routes are session-protected; webhook and health remain public by design.
 - Owner login secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD` are configured as Worker secrets; the owner has previously confirmed successful dashboard sign-in.
 - Added D1 tables for workspaces, users, workspace roles, sessions, login throttling, and audit events.
-- Applied migrations `0003_private_workspace_auth.sql`, `0005_channel_access_consents.sql`, and `0006_growth_campaign_actions.sql` to production D1.
+- Applied migrations `0003_private_workspace_auth.sql`, `0005_channel_access_consents.sql`, `0006_growth_campaign_actions.sql`, and `0007_channel_growth_snapshots.sql` to production D1.
 - Owner login is invite-only and configured through Worker secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD`.
 - Sessions use hashed opaque tokens, seven-day expiry, Secure/HttpOnly/SameSite=Strict cookies, and server-side revocation.
 - Login/logout events are audited; login attempts are rate-limited by hashed client IP.
@@ -76,7 +76,7 @@ Per the current project instruction, no tests, live endpoint checks, or Telegram
 - No new migration was required; calculations use existing `growth_campaign_actions` records.
 - GitHub implementation commits: worker `13ca9367ac47282c914764f8700c254d7bb00ec1`, dashboard `215ff68e1083ec3d05b2291a689eddea97f144fd`, API docs `cf8047dd1bef3b9f49673aa2b61c0e60e1e874`.
 
-- Latest Growth Performance Intelligence Worker version: `878dbbbb-7c3a-4eed-9c44-6409644f2abc` (version 33); deployment `971d5094-1121-41d3-a420-2398432a4323` accepted at 100% traffic on 2026-12-23.
+- Latest Growth Performance Intelligence Worker version: `878dbbbb-7c3a-4eed-9c44-6409644f2abc` (version 33); deployment `00d594f0-553d-4eeb-961d-4d5d791e5399` accepted at 100% traffic on 2026-12-23.
 - Cloudflare settings readback confirmed the existing D1 binding and all four secret bindings remain configured after upload. No functional tests or live endpoint checks were run.
 
 
@@ -87,3 +87,7 @@ Per the current project instruction, no tests, live endpoint checks, or Telegram
 - Sampling is restricted to channels with bot-observed connection and explicit `permission_received` consent; discovered or unconsented channels are excluded.
 - Dashboard shows latest member counts, 7-day and selected-period changes, and descriptive pre/post campaign observations where campaign channel IDs have matching snapshots.
 - Member-count deltas are not views, engagement, unique reach, or proof of campaign causality. No historical counts are backfilled.
+
+- Latest deployment with Real Growth Measurements: Worker version `5cb50ce7-4be6-4242-9c47-73e78461bbdb`, deployment `00d594f0-553d-4eeb-961d-4d5d791e5399`, accepted at 100% traffic on 2026-12-23.
+- D1 migration `0007_channel_growth_snapshots.sql` applied successfully. Daily Cron Trigger `15 3 * * *` (03:15 UTC) configured.
+- Cloudflare settings readback confirmed D1 and all four existing secret bindings; schedule readback confirmed the daily trigger. No functional endpoint checks or manual collection were run.
