@@ -18,7 +18,7 @@
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
 - Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
 - D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.
-- Latest Cloudflare Worker upload/deployment accepted: `8cc44f98475145a8ac21cb1c26f7467a` (2026-12-23); includes the Growth Opportunity Engine, Growth Action Planner, and Growth Campaign Manager.
+- Latest Cloudflare Worker upload/deployment accepted: `878dbbbb-7c3a-4eed-9c44-6409644f2abc` (2026-12-23); includes the Growth Opportunity Engine, Growth Action Planner, and Growth Campaign Manager.
 - Channel profiles include daily activity timelines and directional source/destination metrics.
 - Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
 - Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
@@ -75,3 +75,6 @@ Per the current project instruction, no tests, live endpoint checks, or Telegram
 - Metrics are operational workflow indicators only. Free-text outcome notes are not automatically scored; the feature does not claim follower growth, reach, audience response, or causal impact.
 - No new migration was required; calculations use existing `growth_campaign_actions` records.
 - GitHub implementation commits: worker `13ca9367ac47282c914764f8700c254d7bb00ec1`, dashboard `215ff68e1083ec3d05b2291a689eddea97f144fd`, API docs `cf8047dd1bef3b9f49673aa2b61c0e60e1e874`.
+
+- Latest Growth Performance Intelligence Worker version: `878dbbbb-7c3a-4eed-9c44-6409644f2abc` (version 33); deployment `971d5094-1121-41d3-a420-2398432a4323` accepted at 100% traffic on 2026-12-23.
+- Cloudflare settings readback confirmed the existing D1 binding and all four secret bindings remain configured after upload. No functional tests or live endpoint checks were run.
