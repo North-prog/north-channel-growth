@@ -632,6 +632,52 @@ export default {
       });
     }
 
+
+    if (url.pathname === "/api/network-insights" && request.method === "GET") {
+      const requestedLimit = Number(url.searchParams.get("limit") || 12);
+      const limit = Number.isFinite(requestedLimit) ? Math.min(50, Math.max(5, Math.trunc(requestedLimit))) : 12;
+      const category = url.searchParams.get("category") || "lifestyle_scope";
+      const allowed = ["lifestyle_scope", "all", "lifestyle", "personal-daily", "fashion-beauty", "music-entertainment", "local-community"];
+      if (!allowed.includes(category)) return json({ ok: false, error: "invalid_category_filter" }, 400);
+      const categorySql = category === "all" ? "" : category === "lifestyle_scope"
+        ? "AND cc.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community')"
+        : "AND cc.category = ?";
+      const params = category === "all" || category === "lifestyle_scope" ? [limit] : [category, limit];
+      const result = await env.DB.prepare(
+        `WITH inbound AS (
+           SELECT destination_chat_id AS chat_id, COUNT(*) AS inbound_partners, SUM(forward_count) AS inbound_forwards
+             FROM channel_edges GROUP BY destination_chat_id
+         ), outbound AS (
+           SELECT source_chat_id AS chat_id, COUNT(*) AS outbound_partners, SUM(forward_count) AS outbound_forwards
+             FROM channel_edges GROUP BY source_chat_id
+         )
+         SELECT c.telegram_chat_id AS chat_id, c.username, c.title, cc.category,
+                COALESCE(i.inbound_partners, 0) AS inbound_partners,
+                COALESCE(o.outbound_partners, 0) AS outbound_partners,
+                COALESCE(i.inbound_forwards, 0) AS inbound_forwards,
+                COALESCE(o.outbound_forwards, 0) AS outbound_forwards,
+                COALESCE(i.inbound_partners, 0) + COALESCE(o.outbound_partners, 0) AS total_partners
+           FROM channels c
+           LEFT JOIN channel_classifications cc ON cc.telegram_chat_id = c.telegram_chat_id
+           LEFT JOIN inbound i ON i.chat_id = c.telegram_chat_id
+           LEFT JOIN outbound o ON o.chat_id = c.telegram_chat_id
+          WHERE (COALESCE(i.inbound_partners, 0) + COALESCE(o.outbound_partners, 0)) > 0
+            ${categorySql}
+          ORDER BY total_partners DESC,
+                   (COALESCE(i.inbound_forwards, 0) + COALESCE(o.outbound_forwards, 0)) DESC
+          LIMIT ?`
+      ).bind(...params).all();
+      const ranked = (result.results ?? []).map((row) => {
+        const inbound = Number(row.inbound_partners || 0), outbound = Number(row.outbound_partners || 0);
+        return { ...row, bridge_score: inbound * outbound,
+          network_role: inbound > 0 && outbound > 0 ? "BRIDGE" : inbound > 0 ? "DISTRIBUTION HUB" : "SOURCE HUB" };
+      }).sort((a, b) => b.bridge_score - a.bridge_score || b.total_partners - a.total_partners ||
+        (Number(b.inbound_forwards) + Number(b.outbound_forwards)) - (Number(a.inbound_forwards) + Number(a.outbound_forwards))
+      ).slice(0, limit);
+      return json({ ok: true, category, rankings: ranked,
+        score_note: "Bridge score is inbound partner count × outbound partner count. It is a structural two-sided-connectivity proxy, not formal betweenness centrality, audience reach, influence, or proof of causal forwarding." });
+    }
+
     if (url.pathname === "/api/activity" && request.method === "GET") {
       const channel = url.searchParams.get("channel");
       const requestedDays = Number(url.searchParams.get("days") || 30);
