@@ -143,3 +143,12 @@ Returns daily Telegram channel member-count snapshots and descriptive pre/post o
 ## POST /api/growth-measurements/collect
 
 Owner/admin-only manual collection. Calls Telegram Bot API `getChatMemberCount` for eligible channels and upserts one daily snapshot per channel. Returns eligible, collected, and failed counts. A scheduled collection runs daily at 03:15 UTC.
+
+
+## Real growth measurement endpoints
+
+### GET /api/growth-measurements?days=90
+Returns daily Telegram member-count snapshots and descriptive pre/post observations for saved campaign actions. The window is clamped to 7–365 days. Data is limited to channels with a non-null connected_at timestamp and an administrator-recorded `permission_received` consent. It reports member counts and deltas, not views, engagement, unique reach, or causal campaign impact.
+
+### POST /api/growth-measurements/collect
+Owner/admin-only manual collection. Calls Telegram Bot API `getChatMemberCount` for eligible channels and upserts one daily snapshot per channel. Returns eligible, collected, and failed counts. A scheduled collection runs daily at 03:15 UTC.
