@@ -100,3 +100,11 @@ Per the current project instruction, no tests, live endpoint checks, or Telegram
 - Missing baseline/follow-up data is reported as an explicit pending state; the system no longer substitutes the first available post-action sample as if it represented a fixed measurement window.
 - Dashboard exposes the measurement-window selector and labels each campaign comparison with its selected window.
 - These remain descriptive member-count deltas and do not establish causal campaign impact.
+
+
+## Latest deployment
+
+- Campaign measurement-window increment deployed to Cloudflare Worker version `ad02c076-04e9-4c53-aa61-3ccec3f9445f` (version 35).
+- Deployment `4419ccfd-509b-427a-87b3-f069c01c9233` routes 100% of Worker traffic to version 35.
+- Version metadata readback confirmed the existing D1 binding and all four secret bindings were retained.
+- No tests, endpoint checks, or manual growth collection were run for this increment.
