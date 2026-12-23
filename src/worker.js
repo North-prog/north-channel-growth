@@ -685,8 +685,8 @@ export default {
       const allowed = ["lifestyle_scope", "all", "lifestyle", "personal-daily", "fashion-beauty", "music-entertainment", "local-community"];
       if (!allowed.includes(category)) return json({ ok: false, error: "invalid_category_filter" }, 400);
       const categorySql = category === "all" ? "" : category === "lifestyle_scope"
-        ? "AND ca.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community') AND cb.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community')"
-        : "AND ca.category = ? AND cb.category = ?";
+        ? "AND caa.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community') AND cbb.category IN ('lifestyle','personal-daily','fashion-beauty','music-entertainment','local-community')"
+        : "AND caa.category = ? AND cbb.category = ?";
       const params = category === "all" || category === "lifestyle_scope" ? [limit] : [category, category, limit];
       const result = await env.DB.prepare(
         `WITH memberships AS (
