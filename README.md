@@ -20,7 +20,7 @@ The Worker serves the dashboard at:
 - `/`
 - `/dashboard`
 
-The dashboard includes a network explorer, adjustable hop depth, connected/discovered channel counts, a root-adjacent discovery queue with one-click graph exploration, strongest observed connections, a channel registry, channel intelligence profiles, a most-propagated-posts panel, repeated-content cluster traces, and channel comparison.
+The dashboard includes a network explorer, adjustable hop depth, connected/discovered channel counts, a root-adjacent discovery queue with one-click graph exploration, human-reviewed lifestyle channel classification and filters, strongest observed connections, a channel registry, channel intelligence profiles, a most-propagated-posts panel, repeated-content cluster traces, and channel comparison.
 
 ## Private beta access
 
