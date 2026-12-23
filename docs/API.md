@@ -46,13 +46,12 @@ Each row includes Telegram chat ID, username/title when available, connected tim
 
 ## GET /api/discovery?root=<chat_id>&limit=50&category=lifestyle_scope
 
-Returns unconnected channels discovered through observed forwards. Optional `category` filters by `lifestyle`, `personal-daily`, `fashion-beauty`, `music-entertainment`, `local-community`, `other`, or `unclassified`. `lifestyle_scope` includes the first five lifestyle-oriented categories. Results include any reviewed category and classification notes. A label is a human review of public channel content, not an inference about the channel owner or audience.
+Returns unconnected channels discovered through observed forwards. Optional `category` filters by `lifestyle`, `personal-daily`, `fashion-beauty`, `music-entertainment`, `local-community`, `other`, or `unclassified`. `lifestyle_scope` includes the first five lifestyle-oriented categories. Results include any reviewed category and classification notes. A label is a human review of public channel content, not an inference about the channel owner or audience. Results include inbound/outbound forward totals, connection counts, and first/last observed timestamps. When `root` is supplied, results are limited to discovered channels directly connected to that root. Limit is bounded from 1 to 200. This is a review queue only: it does not connect to or monitor a discovered channel.
 
 ## POST /api/channel-classifications
 
 Owner/admin-only JSON endpoint: `{ "chat_id": "...", "category": "personal-daily", "notes": "optional review note" }`. Categories are `lifestyle`, `personal-daily`, `fashion-beauty`, `music-entertainment`, `local-community`, and `other`. Set `category` to `unclassified` to clear a label. The channel must already exist in the observed channel registry. Changes are recorded in the workspace audit log.
 
-Returns unconnected channels discovered through observed forwards. Results include inbound/outbound forward totals, connection counts, and first/last observed timestamps. When `root` is supplied, results are limited to discovered channels directly connected to that root. Limit is bounded from 1 to 200. This is a review queue only: it does not connect to or monitor a discovered channel.
 
 ## GET /api/activity?channel=<chat_id>&days=30
 
