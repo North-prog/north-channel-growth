@@ -678,6 +678,83 @@ export default {
         score_note: "Bridge score is inbound partner count × outbound partner count. It is a structural two-sided-connectivity proxy, not formal betweenness centrality, audience reach, influence, or proof of causal forwarding." });
     }
 
+    if (url.pathname === "/api/campaign-actions" && request.method === "GET") {
+      const requestedLimit = Number(url.searchParams.get("limit") || 50);
+      const limit = Number.isFinite(requestedLimit) ? Math.min(100, Math.max(1, Math.trunc(requestedLimit))) : 50;
+      const status = url.searchParams.get("status");
+      const allowedStatuses = ["planned", "in_progress", "blocked", "completed", "archived"];
+      if (status && !allowedStatuses.includes(status)) return json({ ok: false, error: "invalid_status" }, 400);
+      const result = await env.DB.prepare(
+        `SELECT id, action_key, source_action_type, title, priority, evidence,
+                channel_ids_json, status, notes, outcome, created_by, updated_by,
+                created_at, updated_at, completed_at
+           FROM growth_campaign_actions
+          WHERE workspace_id = ? AND (? IS NULL OR status = ?)
+          ORDER BY CASE priority WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 ELSE 2 END,
+                   CASE status WHEN 'in_progress' THEN 0 WHEN 'planned' THEN 1 WHEN 'blocked' THEN 2 WHEN 'completed' THEN 3 ELSE 4 END,
+                   updated_at DESC
+          LIMIT ?`
+      ).bind(session.workspaceId, status || null, status || null, limit).all();
+      const actions = (result.results ?? []).map(row => ({
+        ...row,
+        channel_ids: (() => { try { return JSON.parse(row.channel_ids_json || "[]"); } catch { return []; } })()
+      }));
+      return json({ ok: true, actions });
+    }
+
+    if (url.pathname === "/api/campaign-actions" && request.method === "POST") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+      const type = String(body.source_action_type || "").trim();
+      const title = String(body.title || "").trim().slice(0, 180);
+      const priority = String(body.priority || "MEDIUM").toUpperCase();
+      const evidence = String(body.evidence || "").trim().slice(0, 500);
+      const actionKey = String(body.action_key || "").trim().slice(0, 300) || null;
+      const channelIds = Array.isArray(body.channel_ids) ? body.channel_ids.map(String).slice(0, 5) : [];
+      if (!["CLASSIFY_CANDIDATE", "REVIEW_NETWORK_BRIDGE", "REVIEW_CHANNEL_PAIR"].includes(type)) return json({ ok: false, error: "invalid_action_type" }, 400);
+      if (!title) return json({ ok: false, error: "title_required" }, 400);
+      if (!["HIGH", "MEDIUM", "LOW"].includes(priority)) return json({ ok: false, error: "invalid_priority" }, 400);
+      if (channelIds.some(id => !/^-?\\d+$/.test(id))) return json({ ok: false, error: "invalid_channel_ids" }, 400);
+      const id = randomToken(16);
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO growth_campaign_actions
+          (id, workspace_id, action_key, source_action_type, title, priority, evidence,
+           channel_ids_json, status, created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'planned', ?, ?)`
+      ).bind(id, session.workspaceId, actionKey, type, title, priority, evidence || null,
+        JSON.stringify(channelIds), session.email, session.email).run();
+      const saved = actionKey
+        ? await env.DB.prepare("SELECT id, status FROM growth_campaign_actions WHERE workspace_id = ? AND action_key = ?").bind(session.workspaceId, actionKey).first()
+        : await env.DB.prepare("SELECT id, status FROM growth_campaign_actions WHERE id = ? AND workspace_id = ?").bind(id, session.workspaceId).first();
+      await writeAudit(env.DB, session, "campaign_action_created", request, "campaign_action", saved?.id || id);
+      return json({ ok: true, id: saved?.id || id, status: saved?.status || "planned", created: saved?.id === id });
+    }
+
+    if (url.pathname === "/api/campaign-actions" && request.method === "PATCH") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+      const id = String(body.id || "").trim();
+      const status = String(body.status || "").trim();
+      const allowedStatuses = ["planned", "in_progress", "blocked", "completed", "archived"];
+      if (!/^[a-f0-9]{32}$/.test(id)) return json({ ok: false, error: "invalid_action_id" }, 400);
+      if (!allowedStatuses.includes(status)) return json({ ok: false, error: "invalid_status" }, 400);
+      const notes = body.notes == null ? null : String(body.notes).trim().slice(0, 2000);
+      const outcome = body.outcome == null ? null : String(body.outcome).trim().slice(0, 2000);
+      const existing = await env.DB.prepare("SELECT id FROM growth_campaign_actions WHERE id = ? AND workspace_id = ?").bind(id, session.workspaceId).first();
+      if (!existing) return json({ ok: false, error: "campaign_action_not_found" }, 404);
+      await env.DB.prepare(
+        `UPDATE growth_campaign_actions
+            SET status = ?, notes = COALESCE(?, notes), outcome = COALESCE(?, outcome),
+                updated_by = ?, updated_at = datetime('now'),
+                completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) ELSE NULL END
+          WHERE id = ? AND workspace_id = ?`
+      ).bind(status, notes, outcome, session.email, status, id, session.workspaceId).run();
+      await writeAudit(env.DB, session, "campaign_action_updated_" + status, request, "campaign_action", id);
+      return json({ ok: true, id, status });
+    }
+
     if (url.pathname === "/api/growth-actions" && request.method === "GET") {
       const requestedLimit = Number(url.searchParams.get("limit") || 20);
       const limit = Number.isFinite(requestedLimit) ? Math.min(40, Math.max(5, Math.trunc(requestedLimit))) : 20;
