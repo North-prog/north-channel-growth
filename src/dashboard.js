@@ -49,7 +49,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
   <div class="graph-wrap"><canvas id="graph"></canvas><div class="graph-empty" id="graph-empty"><div><strong>Waiting for network data</strong>Once forwards are observed, channel connections will appear here.</div></div></div>
  </div>
  <div class="side">
-  <div class="panel"><div class="panel-head"><h3>DISCOVERY QUEUE</h3><span>Unconnected channels · ranked by observed forwards</span></div><div class="list" id="discovery"><div class="empty">No discovered channels waiting for review.</div></div></div>\n  <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
+  <div class="panel"><div class="panel-head"><h3>LIFESTYLE DISCOVERY</h3><select id="discovery-category" class="field" style="min-width:145px;padding:6px 8px"><option value="">All discovered</option><option value="lifestyle_scope">Lifestyle channels</option><option value="lifestyle">Lifestyle</option><option value="personal-daily">Personal daily</option><option value="fashion-beauty">Fashion &amp; beauty</option><option value="music-entertainment">Music &amp; entertainment</option><option value="local-community">Local community</option><option value="other">Other</option><option value="unclassified">Needs review</option></select></div><div class="list" id="discovery"><div class="empty">No discovered channels waiting for review.</div></div></div>\n  <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
   <div class="panel"><div class="panel-head"><h3>CHANNEL REGISTRY</h3><span>Connected + discovered</span></div><div class="list" id="registry"><div class="empty">No channels registered yet.</div></div></div><div class="panel"><div class="panel-head"><h3>MOST PROPAGATED POSTS</h3><span>Distinct destination channels</span></div><div class="list" id="spread"><div class="empty">No propagation data yet.</div></div></div>
  </div>
 </section>
@@ -82,7 +82,7 @@ async function load(){
    fetch('/api/overview').then(r=>r.json()),
    fetch('/api/channels').then(r=>r.json()),
    fetch('/api/propagation?channel='+encodeURIComponent(root)+'&days=30&limit=10').then(r=>r.json()),
-   fetch('/api/discovery?root='+encodeURIComponent(root)+'&limit=30').then(r=>r.json()),
+   fetch('/api/discovery?root='+encodeURIComponent(root)+'&limit=30'+($('discovery-category').value?'&category='+encodeURIComponent($('discovery-category').value):'')).then(r=>r.json()),
    fetch('/api/content-clusters?days='+$('cluster-days').value+'&limit=20').then(r=>r.json())
   ]);
   if(!network.ok||!overview.ok||!channels.ok)throw new Error('API response error');
@@ -139,13 +139,22 @@ async function loadProfileActivity(){
 $('profile-days').addEventListener('change',loadProfileActivity);
 $('profile-close').addEventListener('click',()=>{$('channel-profile').hidden=true});
 function renderDiscovery(candidates){
+ const categories=[['unclassified','Needs review'],['lifestyle','Lifestyle'],['personal-daily','Personal daily'],['fashion-beauty','Fashion & beauty'],['music-entertainment','Music & entertainment'],['local-community','Local community'],['other','Other']];
  $('discovery').innerHTML=candidates.length?candidates.map(c=>{
   const label=name({id:c.telegram_chat_id,username:c.username,title:c.title});
   const detail=Number(c.observed_forwards).toLocaleString()+' forwards · '+Number(c.network_connections).toLocaleString()+' links';
-  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+detail+'</small></div><div class="item-actions"><span class="tag">DISCOVERED</span><button class="profile" data-profile-id="'+escapeHtml(c.telegram_chat_id)+'">PROFILE</button><button class="explore" data-channel-id="'+escapeHtml(c.telegram_chat_id)+'">EXPLORE</button></div></div>';
- }).join(''):'<div class="empty">No unconnected candidates directly linked to this channel. Increase network depth or wait for more observed forwards.</div>';
+  const options=categories.map(([value,title])=>'<option value="'+value+'" '+((c.category||'unclassified')===value?'selected':'')+'>'+title+'</option>').join('');
+  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+detail+(c.classification_notes?' · '+escapeHtml(c.classification_notes):'')+'</small></div><div class="item-actions"><select class="field" data-category-for="'+escapeHtml(c.telegram_chat_id)+'" style="min-width:125px;padding:5px 7px;font-size:10px">'+options+'</select><button class="profile" data-classify-id="'+escapeHtml(c.telegram_chat_id)+'">SAVE</button><button class="profile" data-profile-id="'+escapeHtml(c.telegram_chat_id)+'">PROFILE</button><button class="explore" data-channel-id="'+escapeHtml(c.telegram_chat_id)+'">EXPLORE</button></div></div>';
+ }).join(''):'<div class="empty">No discovered channels match this filter. A candidate appears only after a channel-origin forward is observed.</div>';
 }
-$('discovery').addEventListener('click',e=>{
+$('discovery').addEventListener('click',async e=>{
+ const save=e.target.closest('[data-classify-id]');
+ if(save){
+  const chatId=save.dataset.classifyId,select=$('discovery').querySelector('[data-category-for="'+chatId+'"]');
+  save.disabled=true;save.textContent='SAVING';
+  try{const response=await fetch('/api/channel-classifications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,category:select.value})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Save failed');save.textContent='SAVED';await load()}catch(error){save.textContent='RETRY';console.error(error)}finally{save.disabled=false}
+  return;
+ }
  const profile=e.target.closest('[data-profile-id]');
  if(profile){openChannelProfile(profile.dataset.profileId);return}
  const button=e.target.closest('[data-channel-id]');
@@ -153,6 +162,7 @@ $('discovery').addEventListener('click',e=>{
  $('root').value=button.dataset.channelId;
  load();
 });
+$('discovery-category').addEventListener('change',load);
 function renderConnections(edges){
  const sorted=[...edges].sort((a,b)=>b.forward_count-a.forward_count).slice(0,12);
  $('connections').innerHTML=sorted.length?sorted.map(e=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(e.source_title||e.source_username||e.source_chat_id)+' → '+escapeHtml(e.destination_title||e.destination_username||e.destination_chat_id)+'</strong><small>'+escapeHtml(e.source_chat_id)+' → '+escapeHtml(e.destination_chat_id)+'</small></div><span class="count">'+Number(e.forward_count).toLocaleString()+'</span></div>').join(''):'<div class="empty">No connections recorded yet.</div>';
