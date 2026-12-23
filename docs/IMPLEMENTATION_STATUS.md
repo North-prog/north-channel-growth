@@ -108,3 +108,12 @@ Per the current project instruction, no tests, live endpoint checks, or Telegram
 - Deployment `4419ccfd-509b-427a-87b3-f069c01c9233` routes 100% of Worker traffic to version 35.
 - Version metadata readback confirmed the existing D1 binding and all four secret bindings were retained.
 - No tests, endpoint checks, or manual growth collection were run for this increment.
+
+## Growth snapshot coverage diagnostics
+
+- Growth-measurement channel records now include the stored daily sample count, expected daily samples between the first and latest stored dates, coverage percentage, and longest gap between samples.
+- Coverage is calculated only across the observed stored-snapshot span. It is a collection-completeness indicator, not channel activity or a quality score for growth.
+- Dashboard shows the coverage percentage, sample count, and longest gap beside each eligible channel.
+- Deployed as Worker version 36 (`43109f85-b83e-4f8a-9a8c-0ad9b515bd23`) with deployment `83cf8680-0935-42c4-a6ab-a19bf736277e` routing 100% of traffic.
+- Cloudflare version readback confirmed the existing D1 binding and all four secret bindings were retained.
+- No tests, endpoint checks, or manual growth collection were run for this increment.
