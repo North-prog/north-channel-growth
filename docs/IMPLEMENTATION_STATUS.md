@@ -18,7 +18,7 @@
 - Cluster traces display chronological bot observations and explicitly avoid claiming causal lineage.
 - Channel comparison reports directional forwards, partner counts, and distinct source posts over a common time window.
 - D1 migration `0002_content_fingerprints.sql` is applied; it creates the fingerprint index and storage table.
-- Latest Cloudflare Worker upload/deployment accepted: `858b7811dbca41c5ad7d17b07027c364` (2026-12-23); includes the Growth Opportunity Engine and Growth Action Planner endpoints and dashboard panels.
+- Latest Cloudflare Worker upload/deployment accepted: `8cc44f98475145a8ac21cb1c26f7467a` (2026-12-23); includes the Growth Opportunity Engine, Growth Action Planner, and Growth Campaign Manager.
 - Channel profiles include daily activity timelines and directional source/destination metrics.
 - Propagation analytics rank source posts in configurable time windows and calculate observed spread intervals and destinations per observed hour.
 - Dashboard propagation panel distinguishes bot-observation velocity from original publication-to-spread time.
@@ -30,7 +30,7 @@
 - Dashboard and all analytics API routes are session-protected; webhook and health remain public by design.
 - Owner login secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD` are configured as Worker secrets; the owner has previously confirmed successful dashboard sign-in.
 - Added D1 tables for workspaces, users, workspace roles, sessions, login throttling, and audit events.
-- Applied migrations `0003_private_workspace_auth.sql` and `0005_channel_access_consents.sql` to production D1.
+- Applied migrations `0003_private_workspace_auth.sql`, `0005_channel_access_consents.sql`, and `0006_growth_campaign_actions.sql` to production D1.
 - Owner login is invite-only and configured through Worker secrets `NORTH_ADMIN_EMAIL` and `NORTH_ADMIN_PASSWORD`.
 - Sessions use hashed opaque tokens, seven-day expiry, Secure/HttpOnly/SameSite=Strict cookies, and server-side revocation.
 - Login/logout events are audited; login attempts are rate-limited by hashed client IP.
