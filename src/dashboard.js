@@ -144,10 +144,20 @@ function renderDiscovery(candidates){
   const label=name({id:c.telegram_chat_id,username:c.username,title:c.title});
   const detail=Number(c.observed_forwards).toLocaleString()+' forwards · '+Number(c.network_connections).toLocaleString()+' links';
   const options=categories.map(([value,title])=>'<option value="'+value+'" '+((c.category||'unclassified')===value?'selected':'')+'>'+title+'</option>').join('');
-  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+detail+(c.classification_notes?' · '+escapeHtml(c.classification_notes):'')+'</small></div><div class="item-actions"><select class="field" data-category-for="'+escapeHtml(c.telegram_chat_id)+'" style="min-width:125px;padding:5px 7px;font-size:10px">'+options+'</select><button class="profile" data-classify-id="'+escapeHtml(c.telegram_chat_id)+'">SAVE</button><button class="profile" data-profile-id="'+escapeHtml(c.telegram_chat_id)+'">PROFILE</button><button class="explore" data-channel-id="'+escapeHtml(c.telegram_chat_id)+'">EXPLORE</button></div></div>';
+  const accessLabel=({permission_received:'PERMISSION RECORDED',permission_revoked:'PERMISSION REVOKED',permission_denied:'PERMISSION DENIED',pending:'PENDING REVIEW'})[c.access_status]||'NO PERMISSION RECORD';
+  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+detail+(c.classification_notes?' · '+escapeHtml(c.classification_notes):'')+'</small><small>ACCESS: '+accessLabel+(c.access_updated_at?' · '+escapeHtml(c.access_updated_at):'')+'</small></div><div class="item-actions"><select class="field" data-category-for="'+escapeHtml(c.telegram_chat_id)+'" style="min-width:125px;padding:5px 7px;font-size:10px">'+options+'</select><button class="profile" data-classify-id="'+escapeHtml(c.telegram_chat_id)+'">SAVE</button><button class="profile" data-access-id="'+escapeHtml(c.telegram_chat_id)+'" data-access-status="permission_received">RECORD PERMISSION</button><button class="profile" data-access-id="'+escapeHtml(c.telegram_chat_id)+'" data-access-status="permission_revoked">REVOKE</button><button class="profile" data-profile-id="'+escapeHtml(c.telegram_chat_id)+'">PROFILE</button><button class="explore" data-channel-id="'+escapeHtml(c.telegram_chat_id)+'">EXPLORE</button></div></div>';
  }).join(''):'<div class="empty">No discovered channels match this filter. A candidate appears only after a channel-origin forward is observed.</div>';
 }
 $('discovery').addEventListener('click',async e=>{
+ const access=e.target.closest('[data-access-id]');
+ if(access){
+  const chatId=access.dataset.accessId,status=access.dataset.accessStatus;
+  if(status==='permission_received'&&!confirm('Confirm that the channel administrator has explicitly authorized adding the bot? This only records your confirmation; it does not add the bot.'))return;
+  if(status==='permission_revoked'&&!confirm('Record that permission has been revoked for this channel?'))return;
+  access.disabled=true;access.textContent='SAVING';
+  try{const response=await fetch('/api/channel-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,status})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Save failed');access.textContent='SAVED';await load()}catch(error){access.textContent='RETRY';console.error(error)}finally{access.disabled=false}
+  return;
+ }
  const save=e.target.closest('[data-classify-id]');
  if(save){
   const chatId=save.dataset.classifyId,select=$('discovery').querySelector('[data-category-for="'+chatId+'"]');
