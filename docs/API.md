@@ -106,3 +106,8 @@ Compares 1–10 numeric channel IDs over a 7–180-day window. Returns inbound/o
 ## POST /telegram/webhook
 
 Telegram webhook endpoint. Requires the configured `X-Telegram-Bot-Api-Secret-Token` header. The Worker processes `channel_post` updates and records channel-origin forwards only.
+
+
+## GET /api/growth-opportunities
+
+Optional `category` supports `lifestyle_scope` (default), `all`, `lifestyle`, `personal-daily`, `fashion-beauty`, `music-entertainment`, and `local-community`. `limit` is clamped to 5–40. Returns pairs of classified channels that share one or more observed network neighbors and do not yet have a directly observed edge between them. The score is twice the shared-neighbor count plus a small same-category bonus. Shared-neighbor IDs are returned for transparent review. These are exploratory growth/collaboration hypotheses only: they do not prove audience overlap, mutual interest, collaboration intent, or causal forwarding.
