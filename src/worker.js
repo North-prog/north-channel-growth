@@ -744,7 +744,8 @@ export default {
             ORDER BY telegram_chat_id, sample_date ASC`
         ).bind(`-${days} days`).all(),
         env.DB.prepare(
-          `SELECT id, title, source_action_type, priority, status, channel_ids_json, created_at, completed_at
+          `SELECT id, title, source_action_type, priority, status, channel_ids_json, created_at, completed_at,
+                    hypothesis, success_metric, measurement_window_days, outcome_label
              FROM growth_campaign_actions WHERE workspace_id = ?
             ORDER BY created_at DESC LIMIT 100`
         ).bind(session.workspaceId).all()
@@ -878,7 +879,7 @@ export default {
       if (status && !allowedStatuses.includes(status)) return json({ ok: false, error: "invalid_status" }, 400);
       const result = await env.DB.prepare(
         `SELECT id, action_key, source_action_type, title, priority, evidence,
-                channel_ids_json, status, notes, outcome, created_by, updated_by,
+                channel_ids_json, status, notes, outcome, hypothesis, success_metric, measurement_window_days, outcome_label, created_by, updated_by,
                 created_at, updated_at, completed_at
            FROM growth_campaign_actions
           WHERE workspace_id = ? AND (? IS NULL OR status = ?)
@@ -902,6 +903,9 @@ export default {
       const title = String(body.title || "").trim().slice(0, 180);
       const priority = String(body.priority || "MEDIUM").toUpperCase();
       const evidence = String(body.evidence || "").trim().slice(0, 500);
+      const hypothesis = String(body.hypothesis || "").trim().slice(0, 1000);
+      const successMetric = String(body.success_metric || "").trim().slice(0, 300);
+      const measurementWindowDays = [7, 14, 30].includes(Number(body.measurement_window_days)) ? Number(body.measurement_window_days) : 14;
       const actionKey = String(body.action_key || "").trim().slice(0, 300) || null;
       const channelIds = Array.isArray(body.channel_ids) ? body.channel_ids.map(String).slice(0, 5) : [];
       if (!["CLASSIFY_CANDIDATE", "REVIEW_NETWORK_BRIDGE", "REVIEW_CHANNEL_PAIR"].includes(type)) return json({ ok: false, error: "invalid_action_type" }, 400);
@@ -915,7 +919,7 @@ export default {
            channel_ids_json, status, created_by, updated_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'planned', ?, ?)`
       ).bind(id, session.workspaceId, actionKey, type, title, priority, evidence || null,
-        JSON.stringify(channelIds), session.email, session.email).run();
+        JSON.stringify(channelIds), hypothesis || null, successMetric || null, measurementWindowDays, session.email, session.email).run();
       const saved = actionKey
         ? await env.DB.prepare("SELECT id, status FROM growth_campaign_actions WHERE workspace_id = ? AND action_key = ?").bind(session.workspaceId, actionKey).first()
         : await env.DB.prepare("SELECT id, status FROM growth_campaign_actions WHERE id = ? AND workspace_id = ?").bind(id, session.workspaceId).first();
@@ -934,15 +938,22 @@ export default {
       if (!allowedStatuses.includes(status)) return json({ ok: false, error: "invalid_status" }, 400);
       const notes = body.notes == null ? null : String(body.notes).trim().slice(0, 2000);
       const outcome = body.outcome == null ? null : String(body.outcome).trim().slice(0, 2000);
+      const hypothesis = body.hypothesis == null ? null : String(body.hypothesis).trim().slice(0, 1000);
+      const successMetric = body.success_metric == null ? null : String(body.success_metric).trim().slice(0, 300);
+      const measurementWindowDays = body.measurement_window_days == null ? null : ([7, 14, 30].includes(Number(body.measurement_window_days)) ? Number(body.measurement_window_days) : null);
+      const outcomeLabel = body.outcome_label == null ? null : String(body.outcome_label).trim();
+      if (outcomeLabel != null && !["positive", "neutral", "negative", "inconclusive"].includes(outcomeLabel)) return json({ ok: false, error: "invalid_outcome_label" }, 400);
       const existing = await env.DB.prepare("SELECT id FROM growth_campaign_actions WHERE id = ? AND workspace_id = ?").bind(id, session.workspaceId).first();
       if (!existing) return json({ ok: false, error: "campaign_action_not_found" }, 404);
       await env.DB.prepare(
         `UPDATE growth_campaign_actions
             SET status = ?, notes = COALESCE(?, notes), outcome = COALESCE(?, outcome),
+                hypothesis = COALESCE(?, hypothesis), success_metric = COALESCE(?, success_metric),
+                measurement_window_days = COALESCE(?, measurement_window_days), outcome_label = COALESCE(?, outcome_label),
                 updated_by = ?, updated_at = datetime('now'),
                 completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) ELSE NULL END
           WHERE id = ? AND workspace_id = ?`
-      ).bind(status, notes, outcome, session.email, status, id, session.workspaceId).run();
+      ).bind(status, notes, outcome, hypothesis, successMetric, measurementWindowDays, outcomeLabel, session.email, status, id, session.workspaceId).run();
       await writeAudit(env.DB, session, "campaign_action_updated_" + status, request, "campaign_action", id);
       return json({ ok: true, id, status });
     }
