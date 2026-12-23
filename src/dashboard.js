@@ -76,7 +76,8 @@ let graphData=null,resizeObserver,activeProfileId=null;
 function name(n){return n.title|| (n.username?'@'+n.username:n.id)}
 function short(s){return s.length>22?s.slice(0,19)+'…':s}
 function setMetric(id,v){$(id).textContent=Number(v||0).toLocaleString()}
-let currentGrowthActions=[];\nasync function load(){
+let currentGrowthActions=[];
+async function load(){
  const root=$('root').value.trim(),depth=$('depth').value;
  if(!/^-?\d+$/.test(root)){alert('Enter a numeric Telegram channel ID.');return}
  $('refresh').classList.add('loading');$('graph-label').textContent='Loading network…';
@@ -102,7 +103,8 @@ let currentGrowthActions=[];\nasync function load(){
   renderConnections(network.edges);
   renderNetworkInsights(insights.rankings||[]);
   renderGrowthOpportunities(opportunities.opportunities||[]);
-  currentGrowthActions=growthActions.actions||[];\n  renderGrowthActions(currentGrowthActions);\n  await loadCampaignActions();
+  currentGrowthActions=growthActions.actions||[];\n  renderGrowthActions(currentGrowthActions);
+  await loadCampaignActions();
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
   renderDiscovery(discovery.candidates||[]);
