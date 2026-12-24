@@ -159,3 +159,8 @@ Growth-measurement channel records also include sample_count, expected_daily_sam
 ## POST /api/discovery/lookup
 
 Owner/admin-only JSON body: \`{ "username": "@publicchannel" }\` or a public \`t.me\` channel link. The Worker calls Telegram \`getChat\` and registers the public channel metadata as an unconnected discovery candidate. This is a manual public-username lookup, not a global Telegram search. It does not add the bot, grant permissions, or monitor posts. The candidate appears in the unconnected Discovery queue; administrator authorization is still required before monitoring.
+
+
+## POST /api/discovery/crawl
+
+Owner/admin-only. Optional JSON body: `{ "queries": ["fashion", "beauty"] }`. Accepts up to eight topic terms (2–80 characters each). When omitted, the Worker searches a bounded set of default lifestyle topics. Results are collected from the public Telediscover directory search API, deduplicated by public username, and stored as external discovery candidates with source URL, indexed category/language/member count when supplied, matched query terms, and a deterministic heuristic match score. The endpoint does not add the bot to channels or read channel posts. The scheduled daily task also runs the bounded default crawl. Directory coverage is incomplete and third-party metadata can be stale.
