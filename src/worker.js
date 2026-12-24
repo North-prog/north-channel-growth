@@ -916,8 +916,8 @@ export default {
       await env.DB.prepare(
         `INSERT OR IGNORE INTO growth_campaign_actions
           (id, workspace_id, action_key, source_action_type, title, priority, evidence,
-           channel_ids_json, status, created_by, updated_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'planned', ?, ?)`
+           channel_ids_json, status, hypothesis, success_metric, measurement_window_days, created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'planned', ?, ?, ?, ?, ?)`
       ).bind(id, session.workspaceId, actionKey, type, title, priority, evidence || null,
         JSON.stringify(channelIds), hypothesis || null, successMetric || null, measurementWindowDays, session.email, session.email).run();
       const saved = actionKey
