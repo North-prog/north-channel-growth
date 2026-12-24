@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test",
     "dev": "wrangler dev",
+    "test": "node --test",
     "deploy": "wrangler deploy",
     "db:migrations:local": "wrangler d1 migrations apply north-channel-db --local",
     "db:migrations:remote": "wrangler d1 migrations apply north-channel-db --remote"
