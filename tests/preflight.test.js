@@ -22,6 +22,7 @@ test("core API routes remain present", () => {
   for (const route of [
     "/api/workspace",
     "/api/discovery/lookup",
+    "/api/discovery/crawl",
     "/api/audit",
     "/api/network-insights",
     "/api/growth-opportunities",
@@ -32,6 +33,14 @@ test("core API routes remain present", () => {
   ]) assert.ok(worker.includes(route), `missing route: ${route}`);
 });
 
+test("Discovery crawler is bounded, scheduled, and stores public directory candidates", () => {
+  assert.ok(dashboard.includes('id="discovery-crawl"'));
+  assert.ok(dashboard.includes("Automatic public-directory crawl runs daily"));
+  assert.match(worker, /telediscover\.com\/api\/v1\/search/);
+  assert.match(worker, /slice\(0, 8\)/);
+  assert.match(worker, /discoverPublicChannels\(env\)/);
+  assert.match(worker, /Retry-After/);
+});
 test("daily growth collection uses Telegram member counts and explicit consent", () => {
   assert.match(worker, /permission_received/);
   assert.match(worker, /getChatMemberCount/);
