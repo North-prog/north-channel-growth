@@ -309,8 +309,7 @@ async function getNetwork(db, root, depth) {
 
 
 const DISCOVERY_DEFAULT_QUERIES = [
-  "lifestyle", "fashion", "beauty", "makeup", "skincare",
-  "ballet", "dance", "personal blog"
+  "lifestyle", "fashion", "beauty", "makeup", "skincare", "ballet"
 ];
 
 function discoveryScore(item, query) {
@@ -375,7 +374,8 @@ async function discoverPublicChannels(env, suppliedQueries) {
         continue;
       }
       const payload = await response.json();
-      const items = Array.isArray(payload) ? payload : (payload.items || payload.results || payload.channels || payload.data || []);
+      const rawItems = Array.isArray(payload) ? payload : (payload.items || payload.results || payload.channels || payload.data || []);
+      const items = Array.isArray(rawItems) ? rawItems : (Array.isArray(rawItems.items) ? rawItems.items : []);
       for (const item of items) {
         const username = String(item.username || item.handle || "").replace(/^@/, "").trim();
         if (!/^[A-Za-z0-9_]{5,32}$/.test(username)) continue;
@@ -840,11 +840,15 @@ export default {
       const publicResult = await env.DB.prepare(
         "SELECT username,title,listing_type,category,language,member_count,description,source_url,source_provider,match_score,matched_queries,first_seen_at,last_seen_at FROM discovery_candidates WHERE status='candidate' " + publicCategoryFilter + " ORDER BY match_score DESC,member_count DESC,last_seen_at DESC LIMIT ?"
       ).bind(...publicParams).all();
+      const lastCrawl = await env.DB.prepare(
+        "SELECT source,started_at,completed_at,query_count,candidates_seen,error_count,status,queries_json FROM discovery_crawl_runs ORDER BY id DESC LIMIT 1"
+      ).first();
       return json({
         ok: true,
         root: root ?? null,
         candidates: result.results ?? [],
         public_candidates: publicResult.results ?? [],
+        last_crawl: lastCrawl ?? null,
         note: "Public directory results are third-party indexed candidates, not a complete Telegram census. The bot is not added to these channels and does not monitor their posts."
       });
     }
