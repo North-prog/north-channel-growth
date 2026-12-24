@@ -19,7 +19,7 @@ function d1() {
     return q;
   } };
 }
-const env = { DB: d1(), NORTH_ADMIN_EMAIL: "a@b.co", NORTH_ADMIN_PASSWORD: "pw", TELEGRAM_WEBHOOK_SECRET: "s" };
+const env = { DB: d1(), NORTH_ADMIN_EMAIL: "a@b.co", NORTH_ADMIN_PASSWORD: "pw", TELEGRAM_WEBHOOK_SECRET: "s", BOT_TOKEN: "test-token" };
 let cookie = "";
 const call = (path, method = "GET", body, headers = {}) => worker.fetch(new Request("https://x.test" + path, {
   method, headers: { Cookie: cookie, ...headers }, body: body && JSON.stringify(body) }), env);
@@ -51,7 +51,7 @@ test("auth, webhook idempotency, campaign flow", async () => {
 test("public Telegram channel lookup adds an unconnected discovery candidate", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
-    assert.match(String(url), /api\\.telegram\\.org\\/bot.*\\/getChat$/);
+    assert.match(String(url), /api\.telegram\.org\/bot.*\/getChat$/);
     const payload = JSON.parse(init.body);
     assert.equal(payload.chat_id, "@public_test_channel");
     return new Response(JSON.stringify({ ok: true, result: {
