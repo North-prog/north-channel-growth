@@ -4,16 +4,47 @@ export const dashboard = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090b0f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Exo+2:wght@400;600;700&display=swap">
 <title>North Channel Growth</title>
 <style>
-:root{color-scheme:dark;--bg:#090b0f;--panel:#11151c;--panel2:#151b24;--line:#252d39;--muted:#8793a3;--text:#edf2f7;--accent:#b9f36b;--cyan:#71d7e8;--orange:#f0b36d}
+:root{color-scheme:dark;--bg:#090b0f;--panel:#11151c;--panel2:#151b24;--line:#252d39;--muted:#8793a3;--text:#edf2f7;--accent:#39ff88;--cyan:#3ee6ff;--orange:#f0b36d}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#1d2b2b 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:28px 30px 42px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:22px;gap:20px}.brand{display:flex;align-items:center;gap:13px}.mark{width:38px;height:38px;border:1px solid #536a3e;border-radius:11px;display:grid;place-items:center;color:var(--accent);font-weight:800;font-size:19px;background:#141d13}.brand h1{font-size:17px;letter-spacing:.11em;margin:0;font-weight:750}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}.status{display:flex;align-items:center;gap:8px;color:#b5c2ce;font-size:12px}.dot{width:7px;height:7px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px #b9f36b80}.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:30px 0 24px}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:700}.intro h2{font-size:clamp(25px,4vw,36px);line-height:1.12;letter-spacing:-.04em;margin:9px 0 8px}.intro p{margin:0;color:var(--muted);max-width:650px}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;min-width:190px;outline:none}.field:focus{border-color:#718d4b}.btn{border:1px solid #536b3d;background:var(--accent);color:#10150c;border-radius:9px;padding:10px 15px;font-weight:750}.btn.secondary{background:var(--panel);border-color:var(--line);color:var(--text)}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 16px}.metric,.panel{background:linear-gradient(145deg,#141a22,#0f1319);border:1px solid var(--line);border-radius:13px}.metric{padding:16px 18px}.metric label{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.metric strong{display:block;font-size:27px;letter-spacing:-.04em;margin-top:7px;font-weight:680}.metric small{color:var(--muted);font-size:11px}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,.8fr);gap:14px}.panel-head{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h3{margin:0;font-size:13px;letter-spacing:.04em}.panel-head span{font-size:11px;color:var(--muted)}.graph-wrap{position:relative;min-height:470px;height:min(60vh,650px);background-image:radial-gradient(#303b48 1px,transparent 1px);background-size:22px 22px}.graph-wrap canvas{width:100%;height:100%;display:block}.graph-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:35px;color:var(--muted)}.graph-empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:7px}.side{display:flex;flex-direction:column;gap:14px}.side .panel{min-height:0}.list{padding:6px 16px 12px;max-height:300px;overflow:auto}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid #222a34}.item:last-child{border:0}.item-main{min-width:0}.item-main strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item-main small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.count{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700}.explore{border:1px solid #536b3d;background:#182116;color:var(--accent);border-radius:7px;padding:5px 8px;font-size:9px;font-weight:800;letter-spacing:.06em}.item-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.item[data-cluster-row]{flex-wrap:wrap}.cluster-trace{width:100%;flex-basis:100%}.profile{border:1px solid var(--line);background:#202a32;color:var(--text);border-radius:7px;padding:5px 8px;font-size:9px;font-weight:800;letter-spacing:.06em}.profile-panel{margin:0 0 18px}.profile-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.profile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px}.profile-stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px}.profile-stat small{display:block;color:var(--muted);font-size:10px}.profile-stat strong{display:block;font-size:22px;margin-top:3px}.profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 14px 14px}.profile-columns h4{font-size:10px;letter-spacing:.12em;color:var(--muted);margin:8px 0}.profile-close{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:6px 10px}@media(max-width:600px){.profile-grid{grid-template-columns:repeat(2,1fr)}.profile-columns{grid-template-columns:1fr}}.empty{color:var(--muted);padding:20px 4px;font-size:12px}.foot{margin-top:16px;padding:13px 15px;border:1px solid #3b3426;background:#17150f;border-radius:10px;color:#c5b99f;font-size:11px}.foot b{color:var(--orange)}.loading{opacity:.55;pointer-events:none}.tag{border:1px solid var(--line);border-radius:30px;padding:4px 8px;color:var(--muted);font-size:10px}
+button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;margin:auto;padding:28px 30px 42px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:22px;gap:20px}.brand{display:flex;align-items:center;gap:13px}.mark{width:38px;height:38px;border:1px solid #536a3e;border-radius:11px;display:grid;place-items:center;color:var(--accent);font-weight:800;font-size:19px;background:#141d13}.brand h1{font-size:17px;letter-spacing:.11em;margin:0;font-weight:750}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}.status{display:flex;align-items:center;gap:8px;color:#b5c2ce;font-size:12px}.dot{width:7px;height:7px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px #39ff8880}.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:30px 0 24px}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:700}.intro h2{font-size:clamp(25px,4vw,36px);line-height:1.12;letter-spacing:-.04em;margin:9px 0 8px}.intro p{margin:0;color:var(--muted);max-width:650px}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;min-width:190px;outline:none}.field:focus{border-color:#718d4b}.btn{border:1px solid #536b3d;background:var(--accent);color:#10150c;border-radius:9px;padding:10px 15px;font-weight:750}.btn.secondary{background:var(--panel);border-color:var(--line);color:var(--text)}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 16px}.metric,.panel{background:linear-gradient(145deg,#141a22,#0f1319);border:1px solid var(--line);border-radius:13px}.metric{padding:16px 18px}.metric label{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.metric strong{display:block;font-size:27px;letter-spacing:-.04em;margin-top:7px;font-weight:680}.metric small{color:var(--muted);font-size:11px}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,.8fr);gap:14px}.panel-head{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h3{margin:0;font-size:13px;letter-spacing:.04em}.panel-head span{font-size:11px;color:var(--muted)}.graph-wrap{position:relative;min-height:470px;height:min(60vh,650px);background-image:radial-gradient(#303b48 1px,transparent 1px);background-size:22px 22px}.graph-wrap canvas{width:100%;height:100%;display:block}.graph-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:35px;color:var(--muted)}.graph-empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:7px}.side{display:flex;flex-direction:column;gap:14px}.side .panel{min-height:0}.list{padding:6px 16px 12px;max-height:300px;overflow:auto}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid #222a34}.item:last-child{border:0}.item-main{min-width:0}.item-main strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item-main small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.count{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700}.explore{border:1px solid #536b3d;background:#182116;color:var(--accent);border-radius:7px;padding:5px 8px;font-size:9px;font-weight:800;letter-spacing:.06em}.item-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.item[data-cluster-row]{flex-wrap:wrap}.cluster-trace{width:100%;flex-basis:100%}.profile{border:1px solid var(--line);background:#202a32;color:var(--text);border-radius:7px;padding:5px 8px;font-size:9px;font-weight:800;letter-spacing:.06em}.profile-panel{margin:0 0 18px}.profile-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.profile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px}.profile-stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px}.profile-stat small{display:block;color:var(--muted);font-size:10px}.profile-stat strong{display:block;font-size:22px;margin-top:3px}.profile-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 14px 14px}.profile-columns h4{font-size:10px;letter-spacing:.12em;color:var(--muted);margin:8px 0}.profile-close{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:6px 10px}@media(max-width:600px){.profile-grid{grid-template-columns:repeat(2,1fr)}.profile-columns{grid-template-columns:1fr}}.empty{color:var(--muted);padding:20px 4px;font-size:12px}.foot{margin-top:16px;padding:13px 15px;border:1px solid #3b3426;background:#17150f;border-radius:10px;color:#c5b99f;font-size:11px}.foot b{color:var(--orange)}.loading{opacity:.55;pointer-events:none}.tag{border:1px solid var(--line);border-radius:30px;padding:4px 8px;color:var(--muted);font-size:10px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.graph-wrap{height:470px}.intro{align-items:start;flex-direction:column}.controls{width:100%}.field{flex:1}}
 @media(max-width:600px){.shell{padding:18px 14px 28px}.metrics{grid-template-columns:repeat(2,1fr)}.metric{padding:13px}.metric strong{font-size:23px}.side{grid-template-columns:1fr}.top{align-items:flex-start}.status{font-size:10px}.graph-wrap{height:390px;min-height:390px}}
+
+:root{--bg:#07070c;--panel:#11111b;--panel2:#181826;--line:#282840;--muted:#9a9ab5;--text:#f1f1fa;--accent:#39ff88;--cyan:#3ee6ff;--violet:#9b6bff}
+body{background:var(--bg);font-family:"Exo 2",system-ui,sans-serif}
+h2,h3,.brand h1,.metric strong,#nav button{font-family:Chakra Petch,system-ui,sans-serif}
+#nav{position:fixed;inset:0 auto 0 0;width:218px;padding:20px 12px;background:#0b0b13;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;overflow:auto;z-index:20}
+#nav b{font:700 20px Chakra Petch,system-ui;color:var(--accent);padding:0 12px 18px}
+#nav button{background:none;border:0;border-left:3px solid transparent;color:var(--muted);text-align:left;padding:10px 12px;font-weight:600}
+#nav button:hover{color:var(--text);background:var(--panel)}
+#nav button[aria-current=page]{color:var(--text);border-left-color:var(--accent);background:linear-gradient(90deg,#39ff8822,transparent)}
+#nav .out{margin-top:auto;color:var(--cyan)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.shell{margin:0 0 0 218px;max-width:1500px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
+.shell>*{grid-column:1/-1;margin:0}.shell>.layout,.side{display:contents}
+.side>.panel,.layout>.panel{min-width:0}
+.panel[data-wide]{grid-column:1/-1}
+[data-off],[hidden]{display:none!important}
+.metric,.panel{background:var(--panel);border-radius:4px}
+.panel{border-top:2px solid var(--violet)}
+.metric{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+.metric strong{color:var(--accent);font-size:34px}
+.btn,.field,.profile,.explore{border-radius:3px}
+.btn{box-shadow:0 0 18px #39ff8833;transition:box-shadow .2s}.btn:hover{box-shadow:0 0 26px #39ff8866}
+.btn.secondary{box-shadow:none}
+textarea.field,input.field{width:100%;margin-bottom:6px}
+.list{max-height:520px}.item{flex-wrap:wrap}.item-main{flex:1 1 220px}.item-main strong,.item-main small{white-space:normal;overflow-wrap:anywhere}
+.item-actions{flex-wrap:wrap}
+#toast{position:fixed;right:16px;bottom:16px;max-width:340px;padding:12px 16px;background:var(--panel2);border:1px solid var(--cyan);z-index:40}
+@media(max-width:900px){.shell{grid-template-columns:1fr;margin:0}#nav{inset:auto 0 0 0;width:auto;flex-direction:row;padding:6px;border:0;border-top:1px solid var(--line)}#nav b{display:none}#nav button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent}#nav button[aria-current=page]{border-bottom-color:var(--accent)}#nav .out{margin:0}body{padding-bottom:70px}#toast{bottom:76px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<nav id="nav" aria-label="Main"><b>NORTH</b></nav><div id="toast" role="status" hidden></div>
 <div class="shell">
 <header class="top">
  <div class="brand"><div class="mark">N</div><div><h1>NORTH / CHANNEL GROWTH</h1><p>Telegram forward intelligence</p></div></div>
@@ -21,7 +52,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
 </header>
 <section class="intro">
  <div><div class="eyebrow">Channel network explorer</div><h2>See how content moves.</h2><p>Map observable channel-to-channel forwards, trace source channels, and explore how posts propagate across the connected network.</p></div>
- <div class="controls"><input id="root" class="field" value="-1002018874885" aria-label="Root channel ID" placeholder="Telegram channel ID"><select id="depth" class="field" aria-label="Network depth"><option value="1">1 hop</option><option value="2" selected>2 hops</option><option value="3">3 hops</option></select><button id="refresh" class="btn">Refresh network ↗</button></div>
+ <div class="controls"><input id="root" class="field" aria-label="Root channel ID" placeholder="Telegram channel ID"><select id="depth" class="field" aria-label="Network depth"><option value="1">1 hop</option><option value="2" selected>2 hops</option><option value="3">3 hops</option></select><button id="refresh" class="btn">Refresh network ↗</button></div>
 </section>
 <section class="panel profile-panel" id="channel-profile" hidden>
  <div class="panel-head profile-head"><div><h3 id="profile-title">CHANNEL INTELLIGENCE</h3><span id="profile-subtitle">Channel profile</span></div><select id="profile-days" class="field" style="min-width:100px;padding:6px 8px"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select><button class="profile-close" id="profile-close">CLOSE</button></div>
@@ -70,6 +101,8 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
   <div class="list" id="compare-results"><div class="empty">Enter channel IDs from the registry to compare observed inbound and outbound activity.</div></div>
  </div>
 </section>
+<div class="panel" data-wide><div class="panel-head"><h3>AUDIT LOG</h3><span>Latest 50 events, UTC</span></div><div class="list" id="audit-log"></div></div>
+<div class="panel" data-wide><div class="panel-head"><h3>WORKSPACE &amp; ACCOUNT</h3><span id="account"></span></div><div class="list" id="workspace-info"></div></div>
 <div class="foot"><b>Coverage note:</b> This graph reflects only channel-origin forwards received by the bot in channels where it has access. A missing edge does not mean a forward never happened. Discovered channels are not monitored automatically.</div>
 </div>
 <script>
@@ -80,8 +113,14 @@ function short(s){return s.length>22?s.slice(0,19)+'…':s}
 function setMetric(id,v){$(id).textContent=Number(v||0).toLocaleString()}
 let currentGrowthActions=[];
 async function load(){
- const root=$('root').value.trim(),depth=$('depth').value;
- if(!/^-?\d+$/.test(root)){alert('Enter a numeric Telegram channel ID.');return}
+ const depth=$('depth').value;
+ let root=$('root').value.trim();
+ if(!root){
+  const list=(await fetch('/api/channels').then(r=>r.json())).channels||[];
+  root=list.length?String(list[0].telegram_chat_id):'0';
+  if(list.length)$('root').value=root;
+ }
+ if(!/^-?\\d+$/.test(root)){toast('Enter a numeric Telegram channel ID.');return}
  $('refresh').classList.add('loading');$('graph-label').textContent='Loading network…';
  try{
   const [network,overview,channels,spread,discovery,clusters,insights,opportunities,growthActions]=await Promise.all([
@@ -224,7 +263,7 @@ async function saveCampaignAction(a){
  if(!response.ok)throw new Error(response.error||'Unable to save action');
  await loadCampaignActions();
  await loadCampaignPerformance();
- alert(response.created?'Added to campaign plan.':'This recommendation is already tracked.');
+ toast(response.created?'Added to campaign plan.':'This recommendation is already tracked.');
 }
 function renderCampaignActions(actions){
  $('campaign-actions').innerHTML=actions.length?actions.map(a=>{
@@ -321,7 +360,7 @@ $('content-clusters').addEventListener('click',async e=>{
 $('cluster-days').addEventListener('change',load);
 async function compareChannels(){
  const ids=$('compare-channels').value.split(',').map(x=>x.trim()).filter(Boolean);
- if(!ids.length||ids.length>10||ids.some(x=>! /^-?\d+$/.test(x))){$('compare-results').innerHTML='<div class="empty">Enter 1–10 numeric Telegram chat IDs separated by commas.</div>';return}
+ if(!ids.length||ids.length>10||ids.some(x=>! /^-?\\d+$/.test(x))){$('compare-results').innerHTML='<div class="empty">Enter 1–10 numeric Telegram chat IDs separated by commas.</div>';return}
  const days=$('compare-days').value;
  $('compare-run').disabled=true;
  try{
@@ -339,7 +378,7 @@ function drawGraph(){
  const rect=wrap.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
  const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);
- const nodes=graphData?.nodes||[],edges=graphData?.edges||[];
+ const nodes=(graphData?.nodes||[]).filter(n=>n.id!=='0'),edges=graphData?.edges||[];
  if(!nodes.length){$('graph-empty').style.display='grid';return}
  $('graph-empty').style.display='none';
  const root=$('root').value.trim(),cx=w/2,cy=h/2;
@@ -347,19 +386,47 @@ function drawGraph(){
  map.set(root,{x:cx,y:cy});
  others.forEach((n,i)=>{const a=(Math.PI*2*i/Math.max(others.length,1))-.5;const r=Math.min(w,h)*(.27+(i%3)*.07);map.set(n.id,{x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r})});
  const max=Math.max(1,...edges.map(e=>e.forward_count));
- edges.forEach(e=>{const a=map.get(e.source_chat_id),b=map.get(e.destination_chat_id);if(!a||!b)return;const weight=1+4*e.forward_count/max;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#7d9d5a';ctx.globalAlpha=.25+.55*e.forward_count/max;ctx.lineWidth=weight;ctx.stroke();ctx.globalAlpha=1;const ang=Math.atan2(b.y-a.y,b.x-a.x);const x=b.x-Math.cos(ang)*19,y=b.y-Math.sin(ang)*19;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-8,-4);ctx.lineTo(-8,4);ctx.closePath();ctx.fillStyle='#b9f36b';ctx.fill();ctx.restore()});
- nodes.forEach(n=>{const p=map.get(n.id);if(!p)return;const isRoot=n.id===root;ctx.beginPath();ctx.arc(p.x,p.y,isRoot?15:10,0,Math.PI*2);ctx.fillStyle=isRoot?'#b9f36b':'#18232b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=isRoot?'#e1ffb5':'#71d7e8';ctx.stroke();ctx.font=(isRoot?'600 12px':'11px')+' Inter,system-ui';ctx.textAlign='center';ctx.fillStyle=isRoot?'#dfffba':'#cbd5df';ctx.fillText(short(name(n)),p.x,p.y+(isRoot?34:27))});
+ edges.forEach(e=>{const a=map.get(e.source_chat_id),b=map.get(e.destination_chat_id);if(!a||!b)return;const weight=1+4*e.forward_count/max;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#9b6bff';ctx.globalAlpha=.25+.55*e.forward_count/max;ctx.lineWidth=weight;ctx.stroke();ctx.globalAlpha=1;const ang=Math.atan2(b.y-a.y,b.x-a.x);const x=b.x-Math.cos(ang)*19,y=b.y-Math.sin(ang)*19;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-8,-4);ctx.lineTo(-8,4);ctx.closePath();ctx.fillStyle='#39ff88';ctx.fill();ctx.restore()});
+ nodes.forEach(n=>{const p=map.get(n.id);if(!p)return;const isRoot=n.id===root;ctx.beginPath();ctx.arc(p.x,p.y,isRoot?15:10,0,Math.PI*2);ctx.fillStyle=isRoot?'#39ff88':'#18232b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=isRoot?'#e1ffb5':'#3ee6ff';ctx.stroke();ctx.font=(isRoot?'600 12px':'11px')+' Inter,system-ui';ctx.textAlign='center';ctx.fillStyle=isRoot?'#dfffba':'#cbd5df';ctx.fillText(short(name(n)),p.x,p.y+(isRoot?34:27))});
 }
-$('campaign-actions').addEventListener('change',async e=>{if(e.target.matches('.campaign-status')){const id=e.target.dataset.id;try{await updateCampaignAction(id)}catch(x){alert(x.message)}}});
-$('campaign-actions').addEventListener('click',async e=>{const b=e.target.closest('.campaign-save');if(b){try{await updateCampaignAction(b.dataset.id)}catch(x){alert(x.message)}}});
-$('growth-actions').addEventListener('click',async e=>{const b=e.target.closest('.add-campaign');if(b){const a=currentGrowthActions[Number(b.dataset.actionIndex)];if(a)try{await saveCampaignAction(a)}catch(x){alert(x.message)}}});
-$('growth-measure-refresh').addEventListener('click',()=>loadGrowthMeasurements().catch(e=>alert(e.message)));
-$('growth-measure-days').addEventListener('change',()=>loadGrowthMeasurements().catch(e=>alert(e.message)));
-$('growth-measure-collect').addEventListener('click',async()=>{const b=$('growth-measure-collect');b.disabled=true;b.textContent='COLLECTING';try{const r=await fetch('/api/growth-measurements/collect',{method:'POST'}).then(x=>x.json());if(!r.ok)throw new Error(r.error||'Collection failed');b.textContent='SAVED '+r.collected+'/'+r.eligible;await loadGrowthMeasurements()}catch(e){alert(e.message);b.textContent='RETRY'}finally{b.disabled=false}});
-$('campaign-refresh').addEventListener('click',()=>loadCampaignActions().catch(e=>alert(e.message)));
-$('campaign-filter').addEventListener('change',()=>loadCampaignActions().catch(e=>alert(e.message)));
+$('campaign-actions').addEventListener('change',async e=>{if(e.target.matches('.campaign-status')){const id=e.target.dataset.id;try{await updateCampaignAction(id)}catch(x){toast(x.message)}}});
+$('campaign-actions').addEventListener('click',async e=>{const b=e.target.closest('.campaign-save');if(b){try{await updateCampaignAction(b.dataset.id)}catch(x){toast(x.message)}}});
+$('growth-actions').addEventListener('click',async e=>{const b=e.target.closest('.add-campaign');if(b){const a=currentGrowthActions[Number(b.dataset.actionIndex)];if(a)try{await saveCampaignAction(a)}catch(x){toast(x.message)}}});
+$('growth-measure-refresh').addEventListener('click',()=>loadGrowthMeasurements().catch(e=>toast(e.message)));
+$('growth-measure-days').addEventListener('change',()=>loadGrowthMeasurements().catch(e=>toast(e.message)));
+$('growth-measure-collect').addEventListener('click',async()=>{const b=$('growth-measure-collect');b.disabled=true;b.textContent='COLLECTING';try{const r=await fetch('/api/growth-measurements/collect',{method:'POST'}).then(x=>x.json());if(!r.ok)throw new Error(r.error||'Collection failed');b.textContent='SAVED '+r.collected+'/'+r.eligible;await loadGrowthMeasurements()}catch(e){toast(e.message);b.textContent='RETRY'}finally{b.disabled=false}});
+$('campaign-refresh').addEventListener('click',()=>loadCampaignActions().catch(e=>toast(e.message)));
+$('campaign-filter').addEventListener('change',()=>loadCampaignActions().catch(e=>toast(e.message)));
 $('refresh').addEventListener('click',load);$('depth').addEventListener('change',load);$('root').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
 new ResizeObserver(()=>{if(graphData)drawGraph()}).observe($('graph').parentElement);
+let toastTimer;
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},4000)}
+const rawFetch=window.fetch.bind(window);
+window.fetch=async(...a)=>{const r=await rawFetch(...a);if(r.status===401)location.replace('/');return r};
+const VIEWS={Overview:['channels','graph','connections'],Discovery:['discovery','registry'],Network:['graph','network-insights','connections','spread','content-clusters','compare-results'],Opportunities:['growth-opportunities','growth-actions'],Campaigns:['campaign-actions','campaign-performance'],Measurements:['growth-measurements'],'Audit log':['audit-log'],Settings:['workspace-info']};
+const blocks=[...document.querySelectorAll('.shell .panel:not(#channel-profile), .metrics')];
+function showView(v){
+ if(!VIEWS[v])v='Overview';
+ blocks.forEach(b=>{const on=VIEWS[v].some(id=>b.querySelector('#'+id));b.toggleAttribute('data-off',!on);b.toggleAttribute('data-wide',v!=='Network'&&v!=='Discovery'&&v!=='Opportunities'&&v!=='Campaigns')});
+ document.querySelector('.intro').toggleAttribute('data-off',v!=='Overview'&&v!=='Network');
+ document.querySelectorAll('#nav [data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(v==='Audit log')loadList('/api/audit?limit=50','audit-log',d=>d.events.map(e=>[e.action,e.actor_email+' / '+e.created_at]));
+ if(v==='Settings')loadList('/api/workspace','workspace-info',d=>[[d.workspace.name,d.access_mode]].concat(d.members.map(m=>[m.email,m.role])));
+}
+async function loadList(url,id,rows){
+ $(id).innerHTML='<div class="empty">Loading…</div>';
+ try{const d=await fetch(url).then(r=>r.json());if(!d.ok)throw new Error(d.error);
+  $(id).innerHTML=rows(d).map(r=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(r[0])+'</strong><small>'+escapeHtml(r[1])+'</small></div></div>').join('')||'<div class="empty">Nothing recorded yet.</div>';
+ }catch(e){$(id).innerHTML='<div class="empty">Could not load. Open this page again to retry.</div>'}
+}
+Object.keys(VIEWS).forEach(v=>{const b=document.createElement('button');b.textContent=v;b.dataset.view=v;b.onclick=()=>{location.hash=v.replace(' ','-')};$('nav').appendChild(b)});
+const out=document.createElement('button');out.className='out';out.textContent='Sign out';out.onclick=async()=>{await fetch('/auth/logout',{method:'POST'});location.replace('/')};$('nav').appendChild(out);
+fetch('/auth/me').then(r=>r.json()).then(u=>{if(u.ok)$('account').textContent=u.email+' / '+u.role});
+const route=()=>showView(decodeURIComponent(location.hash.slice(1)).replace('-',' '));
+window.addEventListener('hashchange',route);route();
+// profile buttons outside Discovery and Registry had no handler
+document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-id]');if(b&&!b.closest('#discovery,#registry'))openChannelProfile(b.dataset.profileId)});
 load();
 </script>
+
 </body></html>`;
