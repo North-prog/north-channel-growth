@@ -7,7 +7,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "db:migrations:local": "wrangler d1 migrations apply north-channel-db --local",
-    "db:migrations:remote": "wrangler d1 migrations apply north-channel-db --remote"
+    "db:migrations:remote": "wrangler d1 migrations apply north-channel-db --remote",
+    "test": "node --test"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
