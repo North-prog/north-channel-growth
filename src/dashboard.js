@@ -4,7 +4,7 @@ export const dashboard = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090b0f">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Exo+2:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;800&family=Inter:wght@400;600&display=swap">
 <title>North Channel Growth</title>
 <style>
 :root{color-scheme:dark;--bg:#090b0f;--panel:#11151c;--panel2:#151b24;--line:#252d39;--muted:#8793a3;--text:#edf2f7;--accent:#39ff88;--cyan:#3ee6ff;--orange:#f0b36d}
@@ -13,34 +13,50 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
 @media(max-width:900px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.graph-wrap{height:470px}.intro{align-items:start;flex-direction:column}.controls{width:100%}.field{flex:1}}
 @media(max-width:600px){.shell{padding:18px 14px 28px}.metrics{grid-template-columns:repeat(2,1fr)}.metric{padding:13px}.metric strong{font-size:23px}.side{grid-template-columns:1fr}.top{align-items:flex-start}.status{font-size:10px}.graph-wrap{height:390px;min-height:390px}}
 
-:root{--bg:#07070c;--panel:#11111b;--panel2:#181826;--line:#282840;--muted:#9a9ab5;--text:#f1f1fa;--accent:#39ff88;--cyan:#3ee6ff;--violet:#9b6bff}
-body{background:var(--bg);font-family:"Exo 2",system-ui,sans-serif}
-h2,h3,.brand h1,.metric strong,#nav button{font-family:Chakra Petch,system-ui,sans-serif}
-#nav{position:fixed;inset:0 auto 0 0;width:218px;padding:20px 12px;background:#0b0b13;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;overflow:auto;z-index:20}
-#nav b{font:700 20px Chakra Petch,system-ui;color:var(--accent);padding:0 12px 18px}
-#nav button{background:none;border:0;border-left:3px solid transparent;color:var(--muted);text-align:left;padding:10px 12px;font-weight:600}
-#nav button:hover{color:var(--text);background:var(--panel)}
-#nav button[aria-current=page]{color:var(--text);border-left-color:var(--accent);background:linear-gradient(90deg,#39ff8822,transparent)}
-#nav .out{margin-top:auto;color:var(--cyan)}
+:root{--bg:#100e19;--panel:#181623;--panel2:#211e30;--line:#2e2a42;--muted:#8f88ab;--text:#c3bdda;--accent:#fa1e4e;--ink:#14060a;--cyan:#3ee6ff;--violet:#9b6bff;--head:Oxanium,"Chakra Petch",system-ui,sans-serif}
+html[data-accent=green]{--accent:#39ff88;--ink:#04140a}
+body{background:radial-gradient(90% 55% at 65% 0,#29263d,transparent 70%),var(--bg);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+h2,h3,.brand h1,.metric strong,#nav button,.btn{font-family:var(--head);text-transform:uppercase}
+#nav{position:fixed;inset:0 auto 0 0;width:218px;padding:22px 12px;background:#14121f;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;overflow:auto;z-index:20}
+#nav b{font:800 24px var(--head);color:#fff;padding:0 12px 22px;letter-spacing:.08em}
+#nav button{background:none;border:0;color:var(--muted);text-align:left;padding:11px 12px;font-weight:600;font-size:13px}
+#nav button:hover{color:#fff;background:var(--panel2)}
+#nav button[aria-current=page]{background:var(--accent);color:var(--ink);clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,0 100%)}
+#nav .out{margin-top:auto}#nav .out~.out{margin-top:0}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-.shell{margin:0 0 0 218px;max-width:1500px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
+.shell{margin:0 0 0 218px;max-width:1500px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
 .shell>*{grid-column:1/-1;margin:0}.shell>.layout,.side{display:contents}
-.side>.panel,.layout>.panel{min-width:0}
-.panel[data-wide]{grid-column:1/-1}
+.side>.panel,.layout>.panel{min-width:0}.panel[data-wide]{grid-column:1/-1}
 [data-off],[hidden]{display:none!important}
-.metric,.panel{background:var(--panel);border-radius:4px}
-.panel{border-top:2px solid var(--violet)}
-.metric{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
-.metric strong{color:var(--accent);font-size:34px}
-.btn,.field,.profile,.explore{border-radius:3px}
-.btn{box-shadow:0 0 18px #39ff8833;transition:box-shadow .2s}.btn:hover{box-shadow:0 0 26px #39ff8866}
-.btn.secondary{box-shadow:none}
-textarea.field,input.field{width:100%;margin-bottom:6px}
-.list{max-height:520px}.item{flex-wrap:wrap}.item-main{flex:1 1 220px}.item-main strong,.item-main small{white-space:normal;overflow-wrap:anywhere}
-.item-actions{flex-wrap:wrap}
-#toast{position:fixed;right:16px;bottom:16px;max-width:340px;padding:12px 16px;background:var(--panel2);border:1px solid var(--cyan);z-index:40}
-@media(max-width:900px){.shell{grid-template-columns:1fr;margin:0}#nav{inset:auto 0 0 0;width:auto;flex-direction:row;padding:6px;border:0;border-top:1px solid var(--line)}#nav b{display:none}#nav button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent}#nav button[aria-current=page]{border-bottom-color:var(--accent)}#nav .out{margin:0}body{padding-bottom:70px}#toast{bottom:76px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.top{border:0}.brand .mark{display:none}
+.intro{position:relative;display:block;text-align:center;padding:56px 0 64px}
+.intro h2{font-size:clamp(34px,6vw,72px);font-weight:800;color:var(--accent);letter-spacing:.01em;margin:0 0 18px;line-height:1.05}
+.intro p{font-size:18px;margin:0 auto 26px;color:var(--text)}.intro .eyebrow{display:none}
+.intro .controls{justify-content:center}.intro .btn{padding:17px 34px;font-size:15px}
+.intro::before,.intro::after{content:"";position:absolute;width:13%;height:46%;border:solid var(--accent);opacity:.3;pointer-events:none}
+.intro::before{left:0;top:6%;border-width:0 0 1px 1px;transform:skewY(40deg)}
+.intro::after{right:0;bottom:6%;border-width:1px 1px 0 0;transform:skewY(40deg)}
+.shell[data-view]:not([data-view=Overview]) .intro{text-align:left;padding:24px 0}
+.shell:not([data-view=Overview]) .intro p,.shell:not([data-view=Overview]) .controls,.shell:not([data-view=Overview]) .intro::before,.shell:not([data-view=Overview]) .intro::after{display:none}
+.shell:not([data-view=Overview]) .intro h2{color:var(--text);font-size:clamp(30px,5vw,54px)}
+.shell[data-view=Network] .controls{display:flex;justify-content:flex-start;margin-top:14px}
+.metric,.panel{background:rgba(24,22,35,.86);border:1px solid var(--line);border-radius:0}
+.panel{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)}
+.panel-head{border-bottom-color:var(--line)}.panel-head h3{font-size:15px;color:#fff;border-left:3px solid var(--accent);padding-left:10px}
+.metric{border-bottom:3px solid var(--accent)}.metric strong{font-size:40px;color:#fff}
+.btn,.field,.profile,.explore{border-radius:0}
+.btn{background:var(--accent);border-color:var(--accent);color:var(--ink);transition:box-shadow .2s,filter .2s}.btn:hover{box-shadow:0 0 28px color-mix(in srgb,var(--accent) 55%,transparent);filter:brightness(1.1)}
+.field:focus{border-color:var(--accent)}textarea.field,input.field{width:100%;margin-bottom:6px}
+.profile:hover,.explore:hover{border-color:var(--accent)}.explore{background:none;color:var(--accent);border-color:var(--accent)}
+.foot{border-radius:0;background:none;border-color:var(--line);color:var(--muted)}.foot b{color:var(--accent)}
+.list{max-height:520px}.item{flex-wrap:wrap}.item-main{flex:1 1 220px}.item-main strong,.item-main small{white-space:normal;overflow-wrap:anywhere}.item-actions{flex-wrap:wrap}
+.empty{text-align:center;padding:34px 12px;border:1px dashed var(--line);margin:10px 0}
+.busy .list:empty,.busy .list>.empty{color:transparent;min-height:90px;border:0;background:linear-gradient(90deg,var(--panel),var(--panel2),var(--panel)) 0/200% 100%;animation:sh 1.1s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.spark{display:flex;align-items:flex-end;gap:2px;height:46px;margin-top:8px}.spark i{flex:1;max-width:14px;background:linear-gradient(var(--accent),var(--violet))}
+#toast{position:fixed;right:16px;bottom:16px;max-width:340px;padding:12px 16px;background:var(--panel2);border-left:4px solid var(--accent);z-index:40}
+@media(max-width:900px){.shell{grid-template-columns:1fr;margin:0}#nav{inset:auto 0 0 0;width:auto;flex-direction:row;padding:6px;border:0;border-top:1px solid var(--line)}#nav b{display:none}#nav button{white-space:nowrap}#nav .out{margin:0}body{padding-bottom:70px}#toast{bottom:76px}.intro{padding:32px 0}.intro::before,.intro::after{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -121,7 +137,7 @@ async function load(){
   if(list.length)$('root').value=root;
  }
  if(!/^-?\\d+$/.test(root)){toast('Enter a numeric Telegram channel ID.');return}
- $('refresh').classList.add('loading');$('graph-label').textContent='Loading network…';
+ $('refresh').classList.add('loading');document.body.classList.add('busy');$('graph-label').textContent='Loading network…';
  try{
   const [network,overview,channels,spread,discovery,clusters,insights,opportunities,growthActions]=await Promise.all([
    fetch('/api/network?root='+encodeURIComponent(root)+'&depth='+depth).then(r=>r.json()),
@@ -154,7 +170,7 @@ async function load(){
   renderContentClusters(clusters.clusters||[]);
   drawGraph();
  }catch(e){$('graph-label').textContent='Unable to load network';console.error(e)}
- finally{$('refresh').classList.remove('loading')}
+ finally{$('refresh').classList.remove('loading');document.body.classList.remove('busy')}
 }
 async function openChannelProfile(chatId){
  activeProfileId=chatId;
@@ -215,6 +231,11 @@ function renderGrowthActions(actions){
   return '<div class="item"><div class="item-main"><strong>#'+(i+1)+' '+escapeHtml(a.title)+'</strong><small>'+escapeHtml(a.channel_label||'Channel review')+' · '+escapeHtml(a.type.replaceAll('_',' '))+'</small><small>'+escapeHtml(a.evidence)+'</small><small>'+escapeHtml(a.recommendation)+'</small></div><span class="count">'+escapeHtml(a.priority)+'</span><div class="item-actions">'+links+'<button class="profile add-campaign" data-action-index="'+i+'">ADD TO CAMPAIGN</button></div></div>';
  }).join(''):'<div class="empty">No actions generated yet. Classify discovered candidates and collect more observed channel forwards.</div>';
 }
+function spark(points){
+ if(points.length<2)return '';
+ const v=points.slice(-30).map(p=>p.member_count),lo=Math.min(...v),range=Math.max(...v)-lo||1;
+ return '<div class="spark" role="img" aria-label="Member count trend, scaled from '+lo+' to '+(lo+range)+'">'+v.map(n=>'<i style="height:'+(12+Math.round((n-lo)/range*88))+'%" title="'+n+'"></i>').join('')+'</div>';
+}
 async function loadGrowthMeasurements(){
  const days=$('growth-measure-days').value;
  const windowDays=$('growth-measure-window').value;
@@ -225,7 +246,7 @@ async function loadGrowthMeasurements(){
   const total=c.total_change==null?'Awaiting second snapshot':('Period: '+(c.total_change>0?'+':'')+c.total_change.toLocaleString()+(c.total_change_pct==null?'':' ('+c.total_change_pct+'%)'));
   const series=(c.snapshots||[]).slice(-8).map(p=>p.member_count.toLocaleString()+' · '+p.sample_date).join(' / ');
   const coverage=c.sample_coverage_pct==null?'coverage: —':('coverage: '+c.sample_coverage_pct+'% · '+c.sample_count+'/'+c.expected_daily_samples+' daily samples · max gap '+c.longest_sample_gap_days+'d');
-  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · latest '+(c.latest_count==null?'—':Number(c.latest_count).toLocaleString())+' · '+escapeHtml(c.latest_date||'no sample')+'</small><small>'+escapeHtml(delta)+' · '+escapeHtml(total)+'</small><small>'+escapeHtml(coverage)+'</small><small>'+escapeHtml(series||'No historical samples yet')+'</small></div><span class="tag">'+escapeHtml(c.category||'UNCLASSIFIED')+'</span></div>';
+  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · latest '+(c.latest_count==null?'—':Number(c.latest_count).toLocaleString())+' · '+escapeHtml(c.latest_date||'no sample')+'</small><small>'+escapeHtml(delta)+' · '+escapeHtml(total)+'</small><small>'+escapeHtml(coverage)+'</small><small>'+escapeHtml(series||'No historical samples yet')+'</small>'+spark(c.snapshots||[])+'</div><span class="tag">'+escapeHtml(c.category||'UNCLASSIFIED')+'</span></div>';
  }).join('');
  const campaigns=(response.campaign_actions||[]).filter(a=>a.channel_ids?.length).map(a=>{
   const deltas=(a.measured_channels||[]).map(x=>{
@@ -385,9 +406,10 @@ function drawGraph(){
  const map=new Map();const others=nodes.filter(n=>n.id!==root);
  map.set(root,{x:cx,y:cy});
  others.forEach((n,i)=>{const a=(Math.PI*2*i/Math.max(others.length,1))-.5;const r=Math.min(w,h)*(.27+(i%3)*.07);map.set(n.id,{x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r})});
+ const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
  const max=Math.max(1,...edges.map(e=>e.forward_count));
- edges.forEach(e=>{const a=map.get(e.source_chat_id),b=map.get(e.destination_chat_id);if(!a||!b)return;const weight=1+4*e.forward_count/max;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#9b6bff';ctx.globalAlpha=.25+.55*e.forward_count/max;ctx.lineWidth=weight;ctx.stroke();ctx.globalAlpha=1;const ang=Math.atan2(b.y-a.y,b.x-a.x);const x=b.x-Math.cos(ang)*19,y=b.y-Math.sin(ang)*19;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-8,-4);ctx.lineTo(-8,4);ctx.closePath();ctx.fillStyle='#39ff88';ctx.fill();ctx.restore()});
- nodes.forEach(n=>{const p=map.get(n.id);if(!p)return;const isRoot=n.id===root;ctx.beginPath();ctx.arc(p.x,p.y,isRoot?15:10,0,Math.PI*2);ctx.fillStyle=isRoot?'#39ff88':'#18232b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=isRoot?'#e1ffb5':'#3ee6ff';ctx.stroke();ctx.font=(isRoot?'600 12px':'11px')+' Inter,system-ui';ctx.textAlign='center';ctx.fillStyle=isRoot?'#dfffba':'#cbd5df';ctx.fillText(short(name(n)),p.x,p.y+(isRoot?34:27))});
+ edges.forEach(e=>{const a=map.get(e.source_chat_id),b=map.get(e.destination_chat_id);if(!a||!b)return;const weight=1+4*e.forward_count/max;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#9b6bff';ctx.globalAlpha=.25+.55*e.forward_count/max;ctx.lineWidth=weight;ctx.stroke();ctx.globalAlpha=1;const ang=Math.atan2(b.y-a.y,b.x-a.x);const x=b.x-Math.cos(ang)*19,y=b.y-Math.sin(ang)*19;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-8,-4);ctx.lineTo(-8,4);ctx.closePath();ctx.fillStyle=accent;ctx.fill();ctx.restore()});
+ nodes.forEach(n=>{const p=map.get(n.id);if(!p)return;const isRoot=n.id===root;ctx.beginPath();ctx.arc(p.x,p.y,isRoot?15:10,0,Math.PI*2);ctx.fillStyle=isRoot?accent:'#211e30';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=isRoot?'#fff':'#3ee6ff';ctx.stroke();ctx.font=(isRoot?'600 12px':'11px')+' Inter,system-ui';ctx.textAlign='center';ctx.fillStyle=isRoot?'#fff':'#c3bdda';ctx.fillText(short(name(n)),p.x,p.y+(isRoot?34:27))});
 }
 $('campaign-actions').addEventListener('change',async e=>{if(e.target.matches('.campaign-status')){const id=e.target.dataset.id;try{await updateCampaignAction(id)}catch(x){toast(x.message)}}});
 $('campaign-actions').addEventListener('click',async e=>{const b=e.target.closest('.campaign-save');if(b){try{await updateCampaignAction(b.dataset.id)}catch(x){toast(x.message)}}});
@@ -407,8 +429,9 @@ const VIEWS={Overview:['channels','graph','connections'],Discovery:['discovery',
 const blocks=[...document.querySelectorAll('.shell .panel:not(#channel-profile), .metrics')];
 function showView(v){
  if(!VIEWS[v])v='Overview';
+ document.querySelector('.shell').dataset.view=v;
+ document.querySelector('.intro h2').textContent=v==='Overview'?'See how content moves':v;
  blocks.forEach(b=>{const on=VIEWS[v].some(id=>b.querySelector('#'+id));b.toggleAttribute('data-off',!on);b.toggleAttribute('data-wide',v!=='Network'&&v!=='Discovery'&&v!=='Opportunities'&&v!=='Campaigns')});
- document.querySelector('.intro').toggleAttribute('data-off',v!=='Overview'&&v!=='Network');
  document.querySelectorAll('#nav [data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  if(v==='Audit log')loadList('/api/audit?limit=50','audit-log',d=>d.events.map(e=>[e.action,e.actor_email+' / '+e.created_at]));
  if(v==='Settings')loadList('/api/workspace','workspace-info',d=>[[d.workspace.name,d.access_mode]].concat(d.members.map(m=>[m.email,m.role])));
@@ -421,6 +444,10 @@ async function loadList(url,id,rows){
 }
 Object.keys(VIEWS).forEach(v=>{const b=document.createElement('button');b.textContent=v;b.dataset.view=v;b.onclick=()=>{location.hash=v.replace(' ','-')};$('nav').appendChild(b)});
 const out=document.createElement('button');out.className='out';out.textContent='Sign out';out.onclick=async()=>{await fetch('/auth/logout',{method:'POST'});location.replace('/')};$('nav').appendChild(out);
+const theme=document.createElement('button');theme.className='out';
+function setAccent(g){document.documentElement.dataset.accent=g?'green':'red';theme.textContent=g?'Red theme':'Green theme';try{localStorage.setItem('accent',g?'green':'red')}catch(e){}if(graphData)drawGraph()}
+theme.onclick=()=>setAccent(document.documentElement.dataset.accent!=='green');$('nav').appendChild(theme);
+let saved=null;try{saved=localStorage.getItem('accent')}catch(e){}setAccent(saved==='green');
 fetch('/auth/me').then(r=>r.json()).then(u=>{if(u.ok)$('account').textContent=u.email+' / '+u.role});
 const route=()=>showView(decodeURIComponent(location.hash.slice(1)).replace('-',' '));
 window.addEventListener('hashchange',route);route();
