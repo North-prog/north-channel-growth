@@ -21,6 +21,7 @@ test("dashboard module and inline browser script parse", () => {
 test("core API routes remain present", () => {
   for (const route of [
     "/api/workspace",
+    "/api/discovery/lookup",
     "/api/audit",
     "/api/network-insights",
     "/api/growth-opportunities",
@@ -46,4 +47,10 @@ test("dashboard contains the operational sections and profile controls", () => {
     "campaign-performance",
     "channel-profile"
   ]) assert.ok(dashboard.includes(`id="${id}"`), `missing dashboard element: ${id}`);
+});
+
+test("discovery UI supports public username lookup without implying monitoring", () => {
+  assert.ok(dashboard.includes('id="discovery-lookup"'));
+  assert.ok(dashboard.includes("public_username_lookup") === false);
+  assert.match(dashboard, /monitoring requires the channel administrator to add the bot/i);
 });

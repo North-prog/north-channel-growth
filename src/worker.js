@@ -595,6 +595,50 @@ export default {
       await writeAudit(env.DB, session, "channel_classified", request, "channel", chatId);
       return json({ ok: true, chat_id: chatId, category });
     }
+    if (url.pathname === "/api/discovery/lookup" && request.method === "POST") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      if (!env.BOT_TOKEN) return json({ ok: false, error: "telegram_bot_token_not_configured" }, 503);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+      let username = String(body.username || "").trim();
+      username = username.replace(/^https?:\/\/(www\.)?t\.me\//i, "").replace(/^@/, "").replace(/\/$/, "");
+      if (!/^[A-Za-z0-9_]{5,32}$/.test(username)) {
+        return json({ ok: false, error: "enter_a_public_telegram_channel_username" }, 400);
+      }
+      let telegramResponse;
+      try {
+        telegramResponse = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getChat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: "@" + username })
+        });
+      } catch {
+        return json({ ok: false, error: "telegram_lookup_unavailable" }, 502);
+      }
+      let telegramData;
+      try { telegramData = await telegramResponse.json(); } catch { telegramData = null; }
+      if (!telegramResponse.ok || !telegramData?.ok || !telegramData.result) {
+        return json({ ok: false, error: "public_channel_not_found_or_not_accessible" }, 404);
+      }
+      const chat = telegramData.result;
+      if (chat.type !== "channel" || !chat.username) {
+        return json({ ok: false, error: "username_does_not_resolve_to_a_public_channel" }, 422);
+      }
+      await registerChannel(env.DB, chat, false);
+      await writeAudit(env.DB, session, "discovery_public_lookup", request, "channel", String(chat.id));
+      return json({
+        ok: true,
+        candidate: {
+          telegram_chat_id: String(chat.id),
+          username: chat.username,
+          title: chat.title ?? null,
+          connected: false,
+          discovery_source: "public_username_lookup",
+          note: "Public metadata lookup only. The bot is not added to this channel and no posts are monitored."
+        }
+      });
+    }
+
     if (url.pathname === "/api/discovery" && request.method === "GET") {
       const root = url.searchParams.get("root");
       const category = url.searchParams.get("category");

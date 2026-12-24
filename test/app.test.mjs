@@ -19,7 +19,7 @@ function d1() {
     return q;
   } };
 }
-const env = { DB: d1(), NORTH_ADMIN_EMAIL: "a@b.co", NORTH_ADMIN_PASSWORD: "pw", TELEGRAM_WEBHOOK_SECRET: "s" };
+const env = { DB: d1(), NORTH_ADMIN_EMAIL: "a@b.co", NORTH_ADMIN_PASSWORD: "pw", TELEGRAM_WEBHOOK_SECRET: "s", BOT_TOKEN: "test-token" };
 let cookie = "";
 const call = (path, method = "GET", body, headers = {}) => worker.fetch(new Request("https://x.test" + path, {
   method, headers: { Cookie: cookie, ...headers }, body: body && JSON.stringify(body) }), env);
@@ -47,6 +47,28 @@ test("auth, webhook idempotency, campaign flow", async () => {
   assert.ok(list.actions[0].completed_at);
   for (const p of ["overview","channels","discovery","network-insights","growth-actions","growth-opportunities","growth-measurements","campaign-performance","audit","workspace","content-clusters","propagation"])
     assert.equal((await call("/api/" + p)).status, 200, p);
+});
+test("public Telegram channel lookup adds an unconnected discovery candidate", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    assert.match(String(url), /api\.telegram\.org\/bot.*\/getChat$/);
+    const payload = JSON.parse(init.body);
+    assert.equal(payload.chat_id, "@public_test_channel");
+    return new Response(JSON.stringify({ ok: true, result: {
+      id: -300, type: "channel", title: "Public Test Channel", username: "public_test_channel"
+    } }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const response = await call("/api/discovery/lookup", "POST", { username: "https://t.me/public_test_channel/" });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.candidate.telegram_chat_id, "-300");
+    assert.equal(result.candidate.discovery_source, "public_username_lookup");
+    const queue = await (await call("/api/discovery")).json();
+    assert.ok(queue.candidates.some((candidate) => candidate.telegram_chat_id === "-300"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 test("public landing and login routes", async () => {
   cookie = "";

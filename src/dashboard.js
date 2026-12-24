@@ -96,7 +96,7 @@ h2,h3,.brand h1,.metric strong,#nav button,.btn{font-family:var(--head);text-tra
   <div class="graph-wrap"><canvas id="graph"></canvas><div class="graph-empty" id="graph-empty"><div><strong>Waiting for network data</strong>Once forwards are observed, channel connections will appear here.</div></div></div>
  </div>
  <div class="side">
-  <div class="panel"><div class="panel-head"><h3>LIFESTYLE DISCOVERY</h3><select id="discovery-category" class="field" style="min-width:145px;padding:6px 8px"><option value="">All discovered</option><option value="lifestyle_scope">Lifestyle channels</option><option value="lifestyle">Lifestyle</option><option value="personal-daily">Personal daily</option><option value="fashion-beauty">Fashion &amp; beauty</option><option value="music-entertainment">Music &amp; entertainment</option><option value="local-community">Local community</option><option value="other">Other</option><option value="unclassified">Needs review</option></select></div><div class="list" id="discovery"><div class="empty">No discovered channels waiting for review.</div></div></div>\n  <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
+  <div class="panel"><div class="panel-head"><h3>LIFESTYLE DISCOVERY</h3><select id="discovery-category" class="field" style="min-width:145px;padding:6px 8px"><option value="">All discovered</option><option value="lifestyle_scope">Lifestyle channels</option><option value="lifestyle">Lifestyle</option><option value="personal-daily">Personal daily</option><option value="fashion-beauty">Fashion &amp; beauty</option><option value="music-entertainment">Music &amp; entertainment</option><option value="local-community">Local community</option><option value="other">Other</option><option value="unclassified">Needs review</option></select></div><form id="discovery-lookup" style="display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)"><input id="discovery-username" class="field" aria-label="Public Telegram channel username" placeholder="@public_channel or t.me link" maxlength="80" style="flex:1;min-width:0;margin:0"><button class="profile" type="submit" id="discovery-lookup-submit">LOOK UP</button></form><div class="foot">Add a public channel by username or t.me link. This checks public channel metadata only; monitoring requires the channel administrator to add the bot.</div><div class="list" id="discovery"><div class="empty">No discovered channels waiting for review.</div></div></div>\n  <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
   <div class="panel"><div class="panel-head"><h3>NETWORK ROLES</h3><span>Two-sided connectors and hubs</span></div><div class="list" id="network-insights"><div class="empty">Network role rankings will appear when enough observed links exist.</div></div><div class="foot">Bridge score = inbound partner count × outbound partner count. This is a structural proxy, not audience reach or formal betweenness centrality.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH OPPORTUNITIES</h3><span>Shared network context · review suggestions</span></div><div class="list" id="growth-opportunities"><div class="empty">Potential channel collaborations will appear when classified channels share observed network neighbors.</div></div><div class="foot">A shared neighbor is a structural clue only. It does not establish audience overlap, collaboration intent, or causal forwarding.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH ACTION PLAN</h3><span>Prioritized operator workflow</span></div><div class="list" id="growth-actions"><div class="empty">Action recommendations will appear from observed network data.</div></div><div class="foot">Priorities are review heuristics, not growth predictions. Confirm channel permission explicitly before connecting the bot or collecting channel posts.</div></div>
@@ -144,7 +144,7 @@ async function load(){
    fetch('/api/overview').then(r=>r.json()),
    fetch('/api/channels').then(r=>r.json()),
    fetch('/api/propagation?channel='+encodeURIComponent(root)+'&days=30&limit=10').then(r=>r.json()),
-   fetch('/api/discovery?root='+encodeURIComponent(root)+'&limit=30'+($('discovery-category').value?'&category='+encodeURIComponent($('discovery-category').value):'')).then(r=>r.json()),
+   fetch('/api/discovery?limit=50'+($('discovery-category').value?'&category='+encodeURIComponent($('discovery-category').value):'')).then(r=>r.json()),
    fetch('/api/content-clusters?days='+$('cluster-days').value+'&limit=20').then(r=>r.json()),
    fetch('/api/network-insights?category=lifestyle_scope&limit=12').then(r=>r.json()),
    fetch('/api/growth-opportunities?category=lifestyle_scope&limit=15').then(r=>r.json()),
@@ -306,6 +306,20 @@ async function updateCampaignAction(id){
  await loadCampaignActions();
  await loadCampaignPerformance();
 }
+$('discovery-lookup').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=$('discovery-lookup-submit'),input=$('discovery-username');
+ button.disabled=true;button.textContent='LOOKING UP';
+ try{
+  const response=await fetch('/api/discovery/lookup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:input.value})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||'Public channel lookup failed');
+  input.value='';
+  toast('Public channel added to discovery. Monitoring is not enabled.');
+  await load();
+ }catch(error){toast(error.message||'Unable to look up this channel')}
+ finally{button.disabled=false;button.textContent='LOOK UP'}
+});
 function renderDiscovery(candidates){
  const categories=[['unclassified','Needs review'],['lifestyle','Lifestyle'],['personal-daily','Personal daily'],['fashion-beauty','Fashion & beauty'],['music-entertainment','Music & entertainment'],['local-community','Local community'],['other','Other']];
  $('discovery').innerHTML=candidates.length?candidates.map(c=>{
