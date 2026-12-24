@@ -96,7 +96,7 @@ h2,h3,.brand h1,.metric strong,#nav button,.btn{font-family:var(--head);text-tra
   <div class="graph-wrap"><canvas id="graph"></canvas><div class="graph-empty" id="graph-empty"><div><strong>Waiting for network data</strong>Once forwards are observed, channel connections will appear here.</div></div></div>
  </div>
  <div class="side">
-  <div class="panel"><div class="panel-head"><h3>LIFESTYLE DISCOVERY</h3><select id="discovery-category" class="field" style="min-width:145px;padding:6px 8px"><option value="">All discovered</option><option value="lifestyle_scope">Lifestyle channels</option><option value="lifestyle">Lifestyle</option><option value="personal-daily">Personal daily</option><option value="fashion-beauty">Fashion &amp; beauty</option><option value="music-entertainment">Music &amp; entertainment</option><option value="local-community">Local community</option><option value="other">Other</option><option value="unclassified">Needs review</option></select></div><form id="discovery-lookup" style="display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)"><input id="discovery-username" class="field" aria-label="Public Telegram channel username" placeholder="@public_channel or t.me link" maxlength="80" style="flex:1;min-width:0;margin:0"><button class="profile" type="submit" id="discovery-lookup-submit">LOOK UP</button></form><div class="foot">Add a public channel by username or t.me link. This checks public channel metadata only; monitoring requires the channel administrator to add the bot.</div><div class="list" id="discovery"><div class="empty">No discovered channels waiting for review.</div></div></div>\n  <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
+  <div class="panel"><div class="panel-head"><h3>LIFESTYLE DISCOVERY</h3><select id="discovery-category" class="field" style="min-width:145px;padding:6px 8px"><option value="">All discovered</option><option value="lifestyle_scope">Lifestyle channels</option><option value="lifestyle">Lifestyle</option><option value="personal-daily">Personal daily</option><option value="fashion-beauty">Fashion &amp; beauty</option><option value="music-entertainment">Music &amp; entertainment</option><option value="local-community">Local community</option><option value="other">Other</option><option value="unclassified">Needs review</option></select></div><form id="discovery-lookup" style="display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)"><input id="discovery-username" class="field" aria-label="Public Telegram channel username" placeholder="@public_channel or t.me link" maxlength="80" style="flex:1;min-width:0;margin:0"><button class="profile" type="submit" id="discovery-lookup-submit">LOOK UP</button></form><div class="foot">Manual lookup checks one public username. Automatic crawling searches public directory indexes across multiple lifestyle-related topics each day; results are candidates, not a complete Telegram census.</div><div style="display:flex;gap:8px;padding:12px 14px;flex-wrap:wrap"><input id="discovery-queries" class="field" aria-label="Discovery search topics" placeholder="Optional topics, comma-separated (default: lifestyle, fashion, beauty…)" style="flex:1;min-width:220px;margin:0"><button class="profile" type="button" id="discovery-crawl">CRAWL DIRECTORY</button></div><div id="discovery-crawl-status" class="foot" style="margin:0 14px 8px">Automatic public-directory crawl runs daily at 03:15 UTC.</div><div class="list" id="discovery"><div class="empty">No discovered channels waiting for review.</div></div></div>\n  <div class="panel"><div class="panel-head"><h3>TOP CONNECTIONS</h3><span>By observed forwards</span></div><div class="list" id="connections"><div class="empty">No connections recorded yet.</div></div></div>
   <div class="panel"><div class="panel-head"><h3>NETWORK ROLES</h3><span>Two-sided connectors and hubs</span></div><div class="list" id="network-insights"><div class="empty">Network role rankings will appear when enough observed links exist.</div></div><div class="foot">Bridge score = inbound partner count × outbound partner count. This is a structural proxy, not audience reach or formal betweenness centrality.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH OPPORTUNITIES</h3><span>Shared network context · review suggestions</span></div><div class="list" id="growth-opportunities"><div class="empty">Potential channel collaborations will appear when classified channels share observed network neighbors.</div></div><div class="foot">A shared neighbor is a structural clue only. It does not establish audience overlap, collaboration intent, or causal forwarding.</div></div>
   <div class="panel"><div class="panel-head"><h3>GROWTH ACTION PLAN</h3><span>Prioritized operator workflow</span></div><div class="list" id="growth-actions"><div class="empty">Action recommendations will appear from observed network data.</div></div><div class="foot">Priorities are review heuristics, not growth predictions. Confirm channel permission explicitly before connecting the bot or collecting channel posts.</div></div>
@@ -166,7 +166,7 @@ async function load(){
   await loadGrowthMeasurements();
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
-  renderDiscovery(discovery.candidates||[]);
+  renderDiscovery(discovery.candidates||[],discovery.public_candidates||[]);
   renderContentClusters(clusters.clusters||[]);
   drawGraph();
  }catch(e){$('graph-label').textContent='Unable to load network';console.error(e)}
@@ -320,15 +320,36 @@ $('discovery-lookup').addEventListener('submit',async e=>{
  }catch(error){toast(error.message||'Unable to look up this channel')}
  finally{button.disabled=false;button.textContent='LOOK UP'}
 });
-function renderDiscovery(candidates){
+$('discovery-crawl').addEventListener('click',async()=>{
+ const button=$('discovery-crawl'),status=$('discovery-crawl-status');
+ const queries=$('discovery-queries').value.split(',').map(value=>value.trim()).filter(Boolean);
+ if(queries.length>8){toast('Use up to 8 search topics per run.');return}
+ button.disabled=true;button.textContent='CRAWLING…';status.textContent='Searching public directories and saving verified listing metadata…';
+ try{
+  const response=await fetch('/api/discovery/crawl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(queries.length?{queries}:{})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Discovery crawl failed');
+  status.textContent='Crawl '+data.status+' · '+data.queries.length+' topics · '+Number(data.candidates_seen).toLocaleString()+' listing matches · '+Number(data.error_count).toLocaleString()+' errors';
+  toast('Discovery crawl finished.');await load();
+ }catch(error){status.textContent='Crawl failed: '+(error.message||'unknown error');toast(error.message||'Discovery crawl failed')}
+ finally{button.disabled=false;button.textContent='CRAWL DIRECTORY'}
+});
+function renderDiscovery(candidates,publicCandidates=[]){
  const categories=[['unclassified','Needs review'],['lifestyle','Lifestyle'],['personal-daily','Personal daily'],['fashion-beauty','Fashion & beauty'],['music-entertainment','Music & entertainment'],['local-community','Local community'],['other','Other']];
- $('discovery').innerHTML=candidates.length?candidates.map(c=>{
+ const observed=candidates.map(c=>{
   const label=name({id:c.telegram_chat_id,username:c.username,title:c.title});
   const detail=Number(c.observed_forwards).toLocaleString()+' forwards · '+Number(c.network_connections).toLocaleString()+' links';
   const options=categories.map(([value,title])=>'<option value="'+value+'" '+((c.category||'unclassified')===value?'selected':'')+'>'+title+'</option>').join('');
   const accessLabel=({permission_received:'PERMISSION RECORDED',permission_revoked:'PERMISSION REVOKED',permission_denied:'PERMISSION DENIED',pending:'PENDING REVIEW'})[c.access_status]||'NO PERMISSION RECORD';
   return '<div class="item"><div class="item-main"><strong>'+escapeHtml(label)+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+detail+(c.classification_notes?' · '+escapeHtml(c.classification_notes):'')+'</small><small>ACCESS: '+accessLabel+(c.access_updated_at?' · '+escapeHtml(c.access_updated_at):'')+'</small></div><div class="item-actions"><select class="field" data-category-for="'+escapeHtml(c.telegram_chat_id)+'" style="min-width:125px;padding:5px 7px;font-size:10px">'+options+'</select><button class="profile" data-classify-id="'+escapeHtml(c.telegram_chat_id)+'">SAVE</button><button class="profile" data-access-id="'+escapeHtml(c.telegram_chat_id)+'" data-access-status="permission_received">RECORD PERMISSION</button><button class="profile" data-access-id="'+escapeHtml(c.telegram_chat_id)+'" data-access-status="permission_revoked">REVOKE</button><button class="profile" data-profile-id="'+escapeHtml(c.telegram_chat_id)+'">PROFILE</button><button class="explore" data-channel-id="'+escapeHtml(c.telegram_chat_id)+'">EXPLORE</button></div></div>';
- }).join(''):'<div class="empty">No discovered channels match this filter. A candidate appears only after a channel-origin forward is observed.</div>';
+ });
+ const indexed=publicCandidates.map(c=>{
+  const audience=c.member_count==null?'Audience unavailable':Number(c.member_count).toLocaleString()+' members';
+  const meta=[c.category,c.language,audience,'match '+Number(c.match_score||0)+'/100'].filter(Boolean).join(' · ');
+  const queries=c.matched_queries?'Matched: '+c.matched_queries:'';
+  return '<div class="item"><div class="item-main"><strong>'+escapeHtml(c.title||('@'+c.username))+'</strong><small>@'+escapeHtml(c.username)+' · '+escapeHtml(meta)+'</small><small>'+escapeHtml(c.description||queries||'Public directory listing')+'</small><small>'+escapeHtml(queries)+' · SOURCE: '+escapeHtml(c.source_provider||'public directory')+'</small></div><div class="item-actions"><a class="profile" href="'+escapeHtml(c.source_url)+'" target="_blank" rel="noopener noreferrer">OPEN LISTING</a></div></div>';
+ });
+ $('discovery').innerHTML=observed.concat(indexed).join('')||'<div class="empty">No candidates yet. Run CRAWL DIRECTORY or wait for the scheduled daily crawl.</div>';
 }
 $('discovery').addEventListener('click',async e=>{
  const access=e.target.closest('[data-access-id]');
