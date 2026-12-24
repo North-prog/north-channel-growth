@@ -48,3 +48,8 @@ test("auth, webhook idempotency, campaign flow", async () => {
   for (const p of ["overview","channels","discovery","network-insights","growth-actions","growth-opportunities","growth-measurements","campaign-performance","audit","workspace","content-clusters","propagation"])
     assert.equal((await call("/api/" + p)).status, 200, p);
 });
+test("public landing and login routes", async () => {
+  cookie = "";
+  assert.match(await (await call("/")).text(), /channel intelligence cockpit/);
+  assert.match(await (await call("/login")).text(), /id="login"/);
+});

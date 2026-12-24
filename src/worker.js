@@ -1,4 +1,5 @@
 import { dashboard } from "./dashboard.js";
+import { landing } from "./landing.js";
 
 const json = (data, status = 200) =>
   Response.json(data, {
@@ -430,11 +431,11 @@ export default {
       return json({ ok: true, email: session.email, role: session.role, workspace: session.workspaceName });
     }
 
-    const isDashboard = (url.pathname === "/" || url.pathname === "/dashboard") && request.method === "GET";
+    const isDashboard = (url.pathname === "/" || url.pathname === "/dashboard" || url.pathname === "/login") && request.method === "GET";
     const isApi = url.pathname.startsWith("/api/");
     const session = (isDashboard || isApi) ? await getSession(request, env.DB) : null;
     if (isDashboard && !session) {
-      return new Response(LOGIN_HTML, {
+      return new Response(url.pathname === "/" ? landing : LOGIN_HTML, {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "strict-origin-when-cross-origin" }
       });

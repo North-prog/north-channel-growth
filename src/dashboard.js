@@ -14,7 +14,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1440px;m
 @media(max-width:600px){.shell{padding:18px 14px 28px}.metrics{grid-template-columns:repeat(2,1fr)}.metric{padding:13px}.metric strong{font-size:23px}.side{grid-template-columns:1fr}.top{align-items:flex-start}.status{font-size:10px}.graph-wrap{height:390px;min-height:390px}}
 
 :root{--bg:#100e19;--panel:#181623;--panel2:#211e30;--line:#2e2a42;--muted:#8f88ab;--text:#c3bdda;--accent:#fa1e4e;--ink:#14060a;--cyan:#3ee6ff;--violet:#9b6bff;--head:Oxanium,"Chakra Petch",system-ui,sans-serif}
-html[data-accent=green]{--accent:#39ff88;--ink:#04140a}
+html[data-accent=green]{--accent:#39ff88;--ink:#04140a}html[data-accent=cyan]{--accent:#3ee6ff;--ink:#031318}html[data-accent=violet]{--accent:#9b6bff;--ink:#0d0620}
 body{background:radial-gradient(90% 55% at 65% 0,#29263d,transparent 70%),var(--bg);font-family:Inter,system-ui,sans-serif;min-height:100vh}
 h2,h3,.brand h1,.metric strong,#nav button,.btn{font-family:var(--head);text-transform:uppercase}
 #nav{position:fixed;inset:0 auto 0 0;width:218px;padding:22px 12px;background:#14121f;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;overflow:auto;z-index:20}
@@ -424,7 +424,7 @@ new ResizeObserver(()=>{if(graphData)drawGraph()}).observe($('graph').parentElem
 let toastTimer;
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},4000)}
 const rawFetch=window.fetch.bind(window);
-window.fetch=async(...a)=>{const r=await rawFetch(...a);if(r.status===401)location.replace('/');return r};
+window.fetch=async(...a)=>{const r=await rawFetch(...a);if(r.status===401)location.replace('/login');return r};
 const VIEWS={Overview:['channels','graph','connections'],Discovery:['discovery','registry'],Network:['graph','network-insights','connections','spread','content-clusters','compare-results'],Opportunities:['growth-opportunities','growth-actions'],Campaigns:['campaign-actions','campaign-performance'],Measurements:['growth-measurements'],'Audit log':['audit-log'],Settings:['workspace-info']};
 const blocks=[...document.querySelectorAll('.shell .panel:not(#channel-profile), .metrics')];
 function showView(v){
@@ -445,9 +445,10 @@ async function loadList(url,id,rows){
 Object.keys(VIEWS).forEach(v=>{const b=document.createElement('button');b.textContent=v;b.dataset.view=v;b.onclick=()=>{location.hash=v.replace(' ','-')};$('nav').appendChild(b)});
 const out=document.createElement('button');out.className='out';out.textContent='Sign out';out.onclick=async()=>{await fetch('/auth/logout',{method:'POST'});location.replace('/')};$('nav').appendChild(out);
 const theme=document.createElement('button');theme.className='out';
-function setAccent(g){document.documentElement.dataset.accent=g?'green':'red';theme.textContent=g?'Red theme':'Green theme';try{localStorage.setItem('accent',g?'green':'red')}catch(e){}if(graphData)drawGraph()}
-theme.onclick=()=>setAccent(document.documentElement.dataset.accent!=='green');$('nav').appendChild(theme);
-let saved=null;try{saved=localStorage.getItem('accent')}catch(e){}setAccent(saved==='green');
+const ACCENTS=['red','green','cyan','violet'];
+function setAccent(n){if(!ACCENTS.includes(n))n='red';document.documentElement.dataset.accent=n;theme.textContent='Theme: '+n;try{localStorage.setItem('accent',n)}catch(e){}if(graphData)drawGraph()}
+theme.onclick=()=>setAccent(ACCENTS[(ACCENTS.indexOf(document.documentElement.dataset.accent)+1)%4]);$('nav').appendChild(theme);
+let saved='red';try{saved=localStorage.getItem('accent')}catch(e){}setAccent(saved);
 fetch('/auth/me').then(r=>r.json()).then(u=>{if(u.ok)$('account').textContent=u.email+' / '+u.role});
 const route=()=>showView(decodeURIComponent(location.hash.slice(1)).replace('-',' '));
 window.addEventListener('hashchange',route);route();
