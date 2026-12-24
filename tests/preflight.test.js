@@ -62,5 +62,5 @@ test("discovery UI supports public username lookup without implying monitoring",
   assert.ok(dashboard.includes('id="discovery-lookup"'));
   assert.ok(dashboard.includes("public_username_lookup") === false);
   assert.match(dashboard, /Automatic public-directory crawl runs daily/i);
-  assert.match(dashboard, /monitoring/i);
+  assert.ok(dashboard.includes("public-directory indexes"));
 });
