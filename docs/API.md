@@ -154,3 +154,8 @@ Returns daily Telegram member-count snapshots and descriptive pre/post observati
 Owner/admin-only manual collection. Calls Telegram Bot API `getChatMemberCount` for eligible channels and upserts one daily snapshot per channel. Returns eligible, collected, and failed counts. A scheduled collection runs daily at 03:15 UTC.
 
 Growth-measurement channel records also include sample_count, expected_daily_samples, sample_coverage_pct, and longest_sample_gap_days. Coverage is calculated only between the first and latest stored daily samples in the selected lookback; it is a collection-completeness indicator, not a measure of channel activity.
+
+
+## POST /api/discovery/lookup
+
+Owner/admin-only JSON body: \`{ "username": "@publicchannel" }\` or a public \`t.me\` channel link. The Worker calls Telegram \`getChat\` and registers the public channel metadata as an unconnected discovery candidate. This is a manual public-username lookup, not a global Telegram search. It does not add the bot, grant permissions, or monitor posts. The candidate appears in the unconnected Discovery queue; administrator authorization is still required before monitoring.
