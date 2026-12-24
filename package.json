@@ -4,12 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
     "dev": "wrangler dev",
-    "test": "node --test",
     "deploy": "wrangler deploy",
     "db:migrations:local": "wrangler d1 migrations apply north-channel-db --local",
-    "db:migrations:remote": "wrangler d1 migrations apply north-channel-db --remote"
+    "db:migrations:remote": "wrangler d1 migrations apply north-channel-db --remote",
+    "test": "node --test"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

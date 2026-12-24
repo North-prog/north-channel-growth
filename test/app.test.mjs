@@ -70,6 +70,31 @@ test("public Telegram channel lookup adds an unconnected discovery candidate", a
     globalThis.fetch = originalFetch;
   }
 });
+test("public directory crawler stores and returns indexed channel candidates", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /^https:\/\/telediscover\.com\/api\/v1\/search\//);
+    return new Response(JSON.stringify([
+      { username: "fashion_daily_test", name: "Fashion Daily Test", type: "channel",
+        category: "fashion", language: "en", total_members: 12500,
+        short_description: "Fashion and beauty updates" }
+    ]), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const response = await call("/api/discovery/crawl", "POST", { queries: ["fashion"] });
+    assert.equal(response.status, 200);
+    const crawl = await response.json();
+    assert.equal(crawl.status, "completed");
+    assert.equal(crawl.candidates_seen, 1);
+    const queue = await (await call("/api/discovery")).json();
+    assert.equal(queue.public_candidates.length, 1);
+    assert.equal(queue.public_candidates[0].username, "fashion_daily_test");
+    assert.equal(queue.public_candidates[0].member_count, 12500);
+    assert.equal(queue.public_candidates[0].source_provider, "telediscover");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 test("public landing and login routes", async () => {
   cookie = "";
   assert.match(await (await call("/")).text(), /channel intelligence cockpit/);

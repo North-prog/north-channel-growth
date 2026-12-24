@@ -308,6 +308,103 @@ async function getNetwork(db, root, depth) {
 }
 
 
+const DISCOVERY_DEFAULT_QUERIES = [
+  "lifestyle", "fashion", "beauty", "makeup", "skincare", "ballet"
+];
+
+function discoveryScore(item, query) {
+  const title = String(item.name || item.title || "").toLowerCase();
+  const description = String(item.short_description || item.description || "").toLowerCase();
+  const category = String(item.category || "").toLowerCase();
+  const username = String(item.username || "").toLowerCase();
+  const corpus = [title, description, category, username].join(" ");
+  const tokens = query.toLowerCase().split(/\s+/).filter(token => token.length > 2);
+  const matched = tokens.filter(token => corpus.includes(token)).length;
+  const relevance = tokens.length ? Math.round((matched / tokens.length) * 75) : 0;
+  const categoryBoost = /fashion|beauty|lifestyle|dance|music|personal|wellness/.test(category) ? 15 : 0;
+  const members = Number(item.total_members || item.members_count || 0);
+  const audienceBoost = members >= 10000 ? 10 : members >= 1000 ? 6 : members >= 100 ? 3 : 0;
+  return Math.min(100, relevance + categoryBoost + audienceBoost);
+}
+
+async function discoveryQueries(db, supplied) {
+  if (Array.isArray(supplied) && supplied.length) {
+    return [...new Set(supplied.map(value => String(value).trim()).filter(value => value.length >= 2 && value.length <= 80))].slice(0, 8);
+  }
+  const queries = [...DISCOVERY_DEFAULT_QUERIES];
+  try {
+    const channels = await db.prepare(
+      "SELECT title FROM channels WHERE connected_at IS NOT NULL AND title IS NOT NULL ORDER BY connected_at DESC LIMIT 10"
+    ).all();
+    for (const row of channels.results || []) {
+      const terms = String(row.title || "").normalize("NFKC").match(/[\p{L}\p{N}]{4,}/gu) || [];
+      for (const term of terms.slice(0, 2)) {
+        if (!queries.some(query => query.toLowerCase() === term.toLowerCase())) queries.push(term);
+      }
+    }
+  } catch (error) {
+    console.error("Could not derive discovery terms from connected channels", error);
+  }
+  return [...new Set(queries)].slice(0, 8);
+}
+
+async function discoverPublicChannels(env, suppliedQueries) {
+  const queries = await discoveryQueries(env.DB, suppliedQueries);
+  const startedAt = new Date().toISOString();
+  let candidatesSeen = 0;
+  let errorCount = 0;
+  let rateLimited = false;
+  const errors = [];
+  for (const query of queries) {
+    if (rateLimited) break;
+    try {
+      const endpoint = "https://telediscover.com/api/v1/search/" + encodeURIComponent(query) + "?per_page=30";
+      const response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      if (response.status === 429 || response.status === 503) {
+        rateLimited = true;
+        errorCount += 1;
+        errors.push({ query, status: response.status, retry_after: response.headers.get("Retry-After") });
+        continue;
+      }
+      if (!response.ok) {
+        if (response.status !== 404) {
+          errorCount += 1;
+          errors.push({ query, status: response.status });
+        }
+        continue;
+      }
+      const payload = await response.json();
+      const rawItems = Array.isArray(payload) ? payload : (payload.items || payload.results || payload.channels || payload.data || []);
+      const items = Array.isArray(rawItems) ? rawItems : (Array.isArray(rawItems.items) ? rawItems.items : []);
+      for (const item of items) {
+        const username = String(item.username || item.handle || "").replace(/^@/, "").trim();
+        if (!/^[A-Za-z0-9_]{5,32}$/.test(username)) continue;
+        const title = String(item.name || item.title || username).slice(0, 200);
+        const type = item.type === "supergroup" || item.type === "group" ? "supergroup" : "channel";
+        const category = item.category == null ? null : String(item.category).slice(0, 80);
+        const language = item.language == null ? null : String(item.language).slice(0, 40);
+        const rawMembers = Number(item.total_members ?? item.members_count ?? item.member_count);
+        const members = Number.isFinite(rawMembers) && rawMembers >= 0 ? Math.trunc(rawMembers) : null;
+        const description = String(item.short_description || item.description || "").slice(0, 1000);
+        const sourceUrl = "https://telediscover.com/" + type + "/" + encodeURIComponent(username.toLowerCase());
+        const score = discoveryScore(item, query);
+        await env.DB.prepare(
+          "INSERT INTO discovery_candidates (username,title,listing_type,category,language,member_count,description,source_url,source_provider,match_score,matched_queries,first_seen_at,last_seen_at,status) VALUES (?,?,?,?,?,?,?,?,'telediscover',?,?,datetime('now'),datetime('now'),'candidate') ON CONFLICT(username) DO UPDATE SET title=excluded.title,listing_type=excluded.listing_type,category=COALESCE(excluded.category,discovery_candidates.category),language=COALESCE(excluded.language,discovery_candidates.language),member_count=COALESCE(excluded.member_count,discovery_candidates.member_count),description=COALESCE(excluded.description,discovery_candidates.description),source_url=excluded.source_url,match_score=MAX(discovery_candidates.match_score,excluded.match_score),matched_queries=CASE WHEN instr(COALESCE(discovery_candidates.matched_queries,''),excluded.matched_queries)=0 THEN trim(COALESCE(discovery_candidates.matched_queries || ', ','') || excluded.matched_queries,', ') ELSE discovery_candidates.matched_queries END,last_seen_at=datetime('now'),status=CASE WHEN discovery_candidates.status='dismissed' THEN 'dismissed' ELSE 'candidate' END"
+        ).bind(username, title, type, category, language, members, description, sourceUrl, score, query).run();
+        candidatesSeen += 1;
+      }
+    } catch (error) {
+      errorCount += 1;
+      errors.push({ query, error: String(error?.message || error).slice(0, 180) });
+    }
+  }
+  const status = rateLimited ? "rate_limited" : errorCount ? (candidatesSeen ? "partial" : "failed") : "completed";
+  await env.DB.prepare(
+    "INSERT INTO discovery_crawl_runs (source,started_at,completed_at,query_count,candidates_seen,error_count,status,queries_json,notes) VALUES ('telediscover_public_directory',?,datetime('now'),?,?,?,?,?,?)"
+  ).bind(startedAt, queries.length, candidatesSeen, errorCount, status, JSON.stringify(queries), JSON.stringify(errors).slice(0, 2000)).run();
+  return { ok: !errorCount, source: "telediscover_public_directory", status, queries, candidates_seen: candidatesSeen, error_count: errorCount, errors };
+}
+
 async function collectGrowthSnapshots(env) {
   if (!env.BOT_TOKEN) throw new Error("telegram_bot_token_not_configured");
   const eligible = await env.DB.prepare(
@@ -353,8 +450,11 @@ document.querySelector('#login').addEventListener('submit',async e=>{e.preventDe
 
 export default {
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(collectGrowthSnapshots(env).catch(error => {
-      console.error("Scheduled growth snapshot run failed", error);
+    ctx.waitUntil(Promise.allSettled([
+      collectGrowthSnapshots(env),
+      discoverPublicChannels(env)
+    ]).then(results => {
+      for (const result of results) if (result.status === "rejected") console.error("Scheduled intelligence task failed", result.reason);
     }));
   },
   async fetch(request, env) {
@@ -639,6 +739,19 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/discovery/crawl" && request.method === "POST") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+      const supplied = Array.isArray(body.queries) ? body.queries : null;
+      if (supplied && (supplied.length > 8 || supplied.some(value => typeof value !== "string" || value.trim().length < 2 || value.trim().length > 80))) {
+        return json({ ok: false, error: "queries_must_contain_up_to_8_terms_of_2_to_80_characters" }, 400);
+      }
+      const result = await discoverPublicChannels(env, supplied);
+      await writeAudit(env.DB, session, "discovery_crawl", request, "discovery", result.status);
+      return json(result, result.status === "failed" ? 502 : 200);
+    }
+
     if (url.pathname === "/api/discovery" && request.method === "GET") {
       const root = url.searchParams.get("root");
       const category = url.searchParams.get("category");
@@ -710,11 +823,33 @@ export default {
           LIMIT ?`
       ).bind(...params, limit).all();
 
+      const publicCategoryFilter = category === "unclassified"
+        ? "AND category IS NULL"
+        : category === "fashion-beauty"
+          ? "AND (lower(COALESCE(category,'')) LIKE '%fashion%' OR lower(COALESCE(category,'')) LIKE '%beauty%')"
+          : category === "music-entertainment"
+            ? "AND (lower(COALESCE(category,'')) LIKE '%music%' OR lower(COALESCE(category,'')) LIKE '%entertainment%' OR lower(COALESCE(category,'')) LIKE '%dance%')"
+            : category === "personal-daily"
+              ? "AND (lower(COALESCE(category,'')) LIKE '%personal%' OR lower(COALESCE(category,'')) LIKE '%blog%')"
+              : category === "lifestyle_scope"
+                ? "AND (lower(COALESCE(category,'')) LIKE '%lifestyle%' OR lower(COALESCE(category,'')) LIKE '%fashion%' OR lower(COALESCE(category,'')) LIKE '%beauty%' OR lower(COALESCE(category,'')) LIKE '%music%' OR lower(COALESCE(category,'')) LIKE '%dance%')"
+                : category ? "AND lower(COALESCE(category,'')) LIKE ?" : "";
+      const publicParams = category && !["unclassified", "fashion-beauty", "music-entertainment", "personal-daily", "lifestyle_scope"].includes(category)
+        ? ["%" + category.toLowerCase() + "%", limit]
+        : [limit];
+      const publicResult = await env.DB.prepare(
+        "SELECT username,title,listing_type,category,language,member_count,description,source_url,source_provider,match_score,matched_queries,first_seen_at,last_seen_at FROM discovery_candidates WHERE status='candidate' " + publicCategoryFilter + " ORDER BY match_score DESC,member_count DESC,last_seen_at DESC LIMIT ?"
+      ).bind(...publicParams).all();
+      const lastCrawl = await env.DB.prepare(
+        "SELECT source,started_at,completed_at,query_count,candidates_seen,error_count,status,queries_json FROM discovery_crawl_runs ORDER BY id DESC LIMIT 1"
+      ).first();
       return json({
         ok: true,
         root: root ?? null,
         candidates: result.results ?? [],
-        note: "Discovered channels are candidates only. Add the bot with administrator permission to observe their channel posts; discovery does not grant access."
+        public_candidates: publicResult.results ?? [],
+        last_crawl: lastCrawl ?? null,
+        note: "Public directory results are third-party indexed candidates, not a complete Telegram census. The bot is not added to these channels and does not monitor their posts."
       });
     }
 

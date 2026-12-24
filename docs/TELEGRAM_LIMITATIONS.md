@@ -31,3 +31,8 @@ The graph is an observed-data graph, not a complete Telegram social graph. An ab
 ## Public username lookup
 
 The dashboard can resolve a public channel username through Telegram \`getChat\` and place its public metadata in the review queue. This is not keyword search or passive discovery across Telegram. A bot can only observe future channel posts after an administrator adds it with the required permissions; no historical archive or private-channel access is implied.
+
+
+## Multi-query public directory crawler
+
+The scheduled Worker queries the public Telediscover directory for a bounded set of lifestyle-related terms and stores public channel/group listing metadata as review candidates. The dashboard can trigger an additional crawl with up to eight operator-supplied terms. Results are deduplicated by public username and retain a directory source link and matched search terms. The crawler respects HTTP 429/503 responses by stopping the current run rather than retrying aggressively. This is indexed-directory coverage, not a crawl of all Telegram: unlisted, private, new, or unindexed channels will be absent. Directory-provided names, descriptions, categories and counts are unverified third-party data. A listing does not grant Telegram access or permission to monitor posts.
