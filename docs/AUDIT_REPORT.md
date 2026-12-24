@@ -13,7 +13,7 @@
 | Medium | worker.js | Archiving erased completion time | preserved |
 | Medium | worker.js | "7d" and period deltas invented from too few samples | null until enough data |
 | Medium | worker.js | No clickjacking protection; malformed cookie caused 500 | headers, safe decode |
-| Medium | migrations | Base tables missing, fresh install failed | 0000 baseline (schema inferred) |
+| Medium | migrations | Base tables missing, fresh install failed | 0000 baseline (copied from production) |
 | Low | dashboard.js | Hard-coded real channel ID | first registered channel |
 
 ## Open
@@ -32,4 +32,4 @@ Workspace scoping, queued collection, date-tolerance for measurements, CSV expor
 Code and local only: `npm test` (Node 22+, SQLite stand-in for D1) and a headless browser pass at 1280px and 390px on an empty database. Not verified: real D1, Cloudflare runtime, cron, Telegram, production.
 
 ## Before deploying
-Back up D1; compare the live base-table schema with 0000; confirm no other cron is set in the Cloudflare dashboard (config replaces it); then apply migrations and deploy.
+Checked read-only on 2026-12-24: production tables and columns already match, and the 03:15 cron exists. No migration is needed. There is no `d1_migrations` table, so do NOT run `db:migrations:remote` (0008 would fail on existing columns). Deploy with `npx wrangler deploy`; undo with `npx wrangler rollback`.
