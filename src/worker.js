@@ -308,8 +308,17 @@ async function getNetwork(db, root, depth) {
 }
 
 
+// Broad public-directory discovery seeds. A rotating eight-query window keeps
+// each Worker invocation bounded while covering more niches and languages over time.
 const DISCOVERY_DEFAULT_QUERIES = [
-  "lifestyle", "fashion", "beauty", "makeup", "skincare", "ballet"
+  "lifestyle", "fashion", "beauty", "makeup", "skincare", "ballet",
+  "fitness", "wellness", "travel", "food", "cooking", "technology",
+  "gaming", "business", "finance", "education", "photography", "design",
+  "music", "movies", "books", "parenting", "pets", "sports",
+  "art", "crypto", "marketing", "news", "community", "motivation",
+  "мода", "красота", "путешествия", "образование", "спорт",
+  "طراحی", "زیبایی", "آموزش", "فناوری", "سفر",
+  "moda", "güzellik", "teknoloji", "eğitim"
 ];
 
 function discoveryScore(item, query) {
@@ -329,23 +338,29 @@ function discoveryScore(item, query) {
 
 async function discoveryQueries(db, supplied) {
   if (Array.isArray(supplied) && supplied.length) {
-    return [...new Set(supplied.map(value => String(value).trim()).filter(value => value.length >= 2 && value.length <= 80))].slice(0, 8);
+    return [...new Set(supplied.map(value => String(value).normalize("NFKC").trim()).filter(value => value.length >= 2 && value.length <= 80))].slice(0, 8);
   }
-  const queries = [...DISCOVERY_DEFAULT_QUERIES];
+
+  const seeds = [...DISCOVERY_DEFAULT_QUERIES];
   try {
     const channels = await db.prepare(
-      "SELECT title FROM channels WHERE connected_at IS NOT NULL AND title IS NOT NULL ORDER BY connected_at DESC LIMIT 10"
+      "SELECT title FROM channels WHERE connected_at IS NOT NULL AND title IS NOT NULL ORDER BY connected_at DESC LIMIT 20"
     ).all();
     for (const row of channels.results || []) {
-      const terms = String(row.title || "").normalize("NFKC").match(/[\p{L}\p{N}]{4,}/gu) || [];
+      const terms = String(row.title || "").normalize("NFKC").match(/[\p{L}\p{N}]{3,}/gu) || [];
       for (const term of terms.slice(0, 2)) {
-        if (!queries.some(query => query.toLowerCase() === term.toLowerCase())) queries.push(term);
+        if (!seeds.some(query => query.toLocaleLowerCase() === term.toLocaleLowerCase())) seeds.push(term);
       }
     }
   } catch (error) {
     console.error("Could not derive discovery terms from connected channels", error);
   }
-  return [...new Set(queries)].slice(0, 8);
+
+  const unique = [...new Map(seeds.map(query => [query.toLocaleLowerCase(), query])).values()];
+  // Rotate by UTC day so repeated daily runs explore different slices of the catalogue.
+  const day = Math.floor(Date.now() / 86400000);
+  const offset = (day * 8) % unique.length;
+  return Array.from({ length: Math.min(8, unique.length) }, (_, index) => unique[(offset + index) % unique.length]);
 }
 
 async function discoverPublicChannels(env, suppliedQueries) {
