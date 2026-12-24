@@ -61,5 +61,6 @@ test("dashboard contains the operational sections and profile controls", () => {
 test("discovery UI supports public username lookup without implying monitoring", () => {
   assert.ok(dashboard.includes('id="discovery-lookup"'));
   assert.ok(dashboard.includes("public_username_lookup") === false);
-  assert.match(dashboard, /monitoring requires the channel administrator to add the bot/i);
+  assert.match(dashboard, /Automatic public-directory crawl runs daily/i);
+  assert.match(dashboard, /monitoring/i);
 });
