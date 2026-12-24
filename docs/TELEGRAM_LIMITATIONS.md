@@ -26,3 +26,8 @@ The graph is an observed-data graph, not a complete Telegram social graph. An ab
 - Do not attempt to deanonymize channel owners or map private relationships.
 - Connect additional channels only with administrator authorization.
 - Before a commercial multi-tenant launch, add authentication, tenant isolation, retention controls, deletion workflows, and an audit trail.
+
+
+## Public username lookup
+
+The dashboard can resolve a public channel username through Telegram \`getChat\` and place its public metadata in the review queue. This is not keyword search or passive discovery across Telegram. A bot can only observe future channel posts after an administrator adds it with the required permissions; no historical archive or private-channel access is implied.
