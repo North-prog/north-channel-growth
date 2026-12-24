@@ -601,7 +601,7 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
       let username = String(body.username || "").trim();
-      username = username.replace(/^https?:\\/\\/(www\\.)?t\\.me\\//i, "").replace(/^@/, "").replace(/\\/$/, "");
+      username = username.replace(/^https?:\/\/(www\.)?t\.me\//i, "").replace(/^@/, "").replace(/\/$/, "");
       if (!/^[A-Za-z0-9_]{5,32}$/.test(username)) {
         return json({ ok: false, error: "enter_a_public_telegram_channel_username" }, 400);
       }
