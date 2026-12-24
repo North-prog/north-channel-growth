@@ -1,4 +1,5 @@
 import { dashboard } from "./dashboard.js";
+import { landing } from "./landing.js";
 
 const json = (data, status = 200) =>
   Response.json(data, {
@@ -90,7 +91,7 @@ function randomToken(bytes = 32) {
 function cookieValue(request, name) {
   const cookie = request.headers.get("Cookie") || "";
   const part = cookie.split(";").map((v) => v.trim()).find((v) => v.startsWith(name + "="));
-  return part ? decodeURIComponent(part.slice(name.length + 1)) : null;
+  try { return part ? decodeURIComponent(part.slice(name.length + 1)) : null; } catch { return null; }
 }
 
 function sessionCookie(token, maxAge = SESSION_SECONDS) {
@@ -149,6 +150,11 @@ async function storeChannelPost(update, env) {
 
   await registerChannel(env.DB, post.chat, true);
 
+  const consent = await env.DB.prepare(
+    "SELECT status FROM channel_access_consents WHERE telegram_chat_id = ?"
+  ).bind(destinationId).first();
+  if (consent?.status === "permission_revoked" || consent?.status === "permission_denied") return;
+
   // Preserve the existing raw_update field while excluding non-channel
   // forward-origin identity metadata from the stored copy.
   const safePost = { ...post };
@@ -190,7 +196,7 @@ async function storeChannelPost(update, env) {
     title: origin.title,
   }, false);
 
-  const eventResult = await env.DB.prepare(
+  await env.DB.prepare(
     `INSERT OR IGNORE INTO forward_events
       (source_chat_id, source_username, source_title, source_message_id,
        destination_chat_id, destination_username, destination_title,
@@ -208,43 +214,35 @@ async function storeChannelPost(update, env) {
     origin.date
   ).run();
 
-  // Store a one-way fingerprint only for newly recorded channel-origin forwards.
-  if ((eventResult.meta?.changes ?? 0) > 0 && fingerprint && eventResult.meta?.last_row_id) {
+  // Both writes below are safe to repeat, so a Telegram retry repairs a partial failure.
+  if (fingerprint) {
     const normalizedLength = String(post.text ?? post.caption ?? "")
-      .normalize("NFKC")
-      .replace(/\s+/g, " ")
-      .trim().length;
+      .normalize("NFKC").replace(/\s+/g, " ").trim().length;
     await env.DB.prepare(
-      `INSERT OR IGNORE INTO forward_content_fingerprints
-        (forward_event_id, fingerprint, normalized_length)
-       VALUES (?, ?, ?)`
-    ).bind(eventResult.meta.last_row_id, fingerprint, normalizedLength).run();
+      `INSERT OR IGNORE INTO forward_content_fingerprints (forward_event_id, fingerprint, normalized_length)
+       SELECT id, ?, ? FROM forward_events WHERE destination_chat_id = ? AND destination_message_id = ?`
+    ).bind(fingerprint, normalizedLength, destinationId, post.message_id).run();
   }
 
-  // Increment the aggregate only when a new forward event was inserted.
-  if ((eventResult.meta?.changes ?? 0) > 0) {
-    await env.DB.prepare(
-      `INSERT INTO channel_edges
-        (source_chat_id, source_username, source_title,
-         destination_chat_id, destination_username, destination_title,
-         forward_count, first_seen_at, last_seen_at)
-       VALUES (?, ?, ?, ?, ?, ?, 1, datetime('now'), datetime('now'))
-       ON CONFLICT(source_chat_id, destination_chat_id) DO UPDATE SET
-         source_username = COALESCE(excluded.source_username, channel_edges.source_username),
-         source_title = COALESCE(excluded.source_title, channel_edges.source_title),
-         destination_username = COALESCE(excluded.destination_username, channel_edges.destination_username),
-         destination_title = COALESCE(excluded.destination_title, channel_edges.destination_title),
-         forward_count = channel_edges.forward_count + 1,
-         last_seen_at = datetime('now')`
-    ).bind(
-      origin.chatId,
-      origin.username,
-      origin.title,
-      destinationId,
-      post.chat.username ?? null,
-      post.chat.title ?? null
-    ).run();
-  }
+  await env.DB.prepare(
+    `INSERT INTO channel_edges
+      (source_chat_id, source_username, source_title, destination_chat_id, destination_username,
+       destination_title, forward_count, first_seen_at, last_seen_at)
+     SELECT ?, ?, ?, ?, ?, ?, COUNT(*), MIN(observed_at), MAX(observed_at)
+       FROM forward_events WHERE source_chat_id = ? AND destination_chat_id = ?
+     HAVING COUNT(*) > 0
+     ON CONFLICT(source_chat_id, destination_chat_id) DO UPDATE SET
+       source_username = COALESCE(excluded.source_username, channel_edges.source_username),
+       source_title = COALESCE(excluded.source_title, channel_edges.source_title),
+       destination_username = COALESCE(excluded.destination_username, channel_edges.destination_username),
+       destination_title = COALESCE(excluded.destination_title, channel_edges.destination_title),
+       forward_count = excluded.forward_count,
+       last_seen_at = excluded.last_seen_at`
+  ).bind(
+    origin.chatId, origin.username, origin.title,
+    destinationId, post.chat.username ?? null, post.chat.title ?? null,
+    origin.chatId, destinationId
+  ).run();
 }
 
 async function getNetwork(db, root, depth) {
@@ -349,7 +347,7 @@ async function collectGrowthSnapshots(env) {
 }
 
 const LOGIN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>North Channel Growth · Sign in</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b1117;color:#e8eef3;font:15px Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px}.card{width:min(420px,100%);background:#111c25;border:1px solid #263744;border-radius:18px;padding:30px;box-shadow:0 24px 80px #0007}.mark{color:#b9f36b;font-size:12px;letter-spacing:.18em;font-weight:800}h1{font-size:25px;margin:12px 0 6px}p{color:#9eacb8;line-height:1.55}.field{width:100%;margin:8px 0 14px;padding:13px;border-radius:9px;border:1px solid #344652;background:#0b141b;color:#fff;font:inherit}label{font-size:12px;color:#c5d0d8}button{width:100%;padding:13px;border:0;border-radius:9px;background:#b9f36b;color:#14200c;font-weight:800;cursor:pointer}button:disabled{opacity:.6}#error{color:#ff9d9d;min-height:22px;font-size:13px}.note{font-size:12px;margin-top:22px;color:#788995}</style></head><body><main class="card"><div class="mark">NORTH / INTELLIGENCE</div><h1>Sign in</h1><p>Private workspace access. Your session is encrypted and expires automatically.</p><form id="login"><label for="email">WORKSPACE EMAIL</label><input class="field" id="email" type="email" autocomplete="username" required><label for="password">PASSWORD</label><input class="field" id="password" type="password" autocomplete="current-password" required><button id="submit" type="submit">CONTINUE</button></form><div id="error" role="alert"></div><div class="note">Invite-only private beta · North Channel Growth</div></main><script>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#100e19;color:#e8eef3;font:15px Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px}.card{width:min(420px,100%);background:#181623;border:1px solid #2a2a42;border-radius:0;padding:30px;box-shadow:0 24px 80px #0007}.mark{color:#fa1e4e;font-size:12px;letter-spacing:.18em;font-weight:800}h1{text-transform:uppercase;font-family:Oxanium,system-ui;font-size:34px;color:#fa1e4e;margin:12px 0 6px}p{color:#9eacb8;line-height:1.55}.field{width:100%;margin:8px 0 14px;padding:13px;border-radius:9px;border:1px solid #34344f;background:#0a0a12;color:#fff;font:inherit}label{font-size:12px;color:#c5d0d8}button{width:100%;padding:13px;border:0;border-radius:9px;background:#fa1e4e;color:#14060a;font-weight:800;cursor:pointer}button:disabled{opacity:.6}#error{color:#ff9d9d;min-height:22px;font-size:13px}.note{font-size:12px;margin-top:22px;color:#788995}</style></head><body><main class="card"><div class="mark">NORTH / INTELLIGENCE</div><h1>Sign in</h1><p>Private workspace access. Your session is encrypted and expires automatically.</p><form id="login"><label for="email">WORKSPACE EMAIL</label><input class="field" id="email" type="email" autocomplete="username" required><label for="password">PASSWORD</label><input class="field" id="password" type="password" autocomplete="current-password" required><button id="submit" type="submit">CONTINUE</button></form><div id="error" role="alert"></div><div class="note">Invite-only private beta · North Channel Growth</div></main><script>
 document.querySelector('#login').addEventListener('submit',async e=>{e.preventDefault();const b=document.querySelector('#submit'),err=document.querySelector('#error');b.disabled=true;b.textContent='SIGNING IN';err.textContent='';try{const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Sign-in failed');location.replace('/')}catch(x){err.textContent=x.message||'Unable to sign in'}finally{b.disabled=false;b.textContent='CONTINUE'}});
 </script></body></html>`;
 
@@ -433,13 +431,13 @@ export default {
       return json({ ok: true, email: session.email, role: session.role, workspace: session.workspaceName });
     }
 
-    const isDashboard = (url.pathname === "/" || url.pathname === "/dashboard") && request.method === "GET";
+    const isDashboard = (url.pathname === "/" || url.pathname === "/dashboard" || url.pathname === "/login") && request.method === "GET";
     const isApi = url.pathname.startsWith("/api/");
     const session = (isDashboard || isApi) ? await getSession(request, env.DB) : null;
     if (isDashboard && !session) {
-      return new Response(LOGIN_HTML, {
+      return new Response(url.pathname === "/" ? landing : LOGIN_HTML, {
         status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" }
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "strict-origin-when-cross-origin" }
       });
     }
     if (isApi && !session) return authRequired();
@@ -447,8 +445,8 @@ export default {
       await env.DB.prepare(`UPDATE sessions SET last_seen_at = datetime('now') WHERE token_hash = ?`).bind(session.tokenHash).run();
     }
     if (isDashboard && session) {
-      return new Response(dashboard.replace("</body>", '<script>fetch("/auth/me").then(r=>r.json()).then(u=>{if(u.ok){const b=document.createElement("button");b.textContent="SIGN OUT · "+u.email;b.className="btn";b.style.cssText="position:fixed;right:18px;top:18px;z-index:99";b.onclick=async()=>{await fetch("/auth/logout",{method:"POST"});location.replace("/")};document.body.appendChild(b)}})</script></body>'), {
-        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" }
+      return new Response(dashboard, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "strict-origin-when-cross-origin" }
       });
     }
 
@@ -760,7 +758,7 @@ export default {
         const points = grouped.get(channel.telegram_chat_id) ?? [];
         const first = points[0] ?? null, latest = points[points.length - 1] ?? null;
         const weekCutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-        const weekBase = [...points].reverse().find(point => point.sample_date <= weekCutoff) ?? points[0] ?? null;
+        const weekBase = [...points].reverse().find(point => point.sample_date <= weekCutoff) ?? null;
         const expectedSamples = first && latest
           ? Math.max(1, Math.round((Date.parse(latest.sample_date + "T00:00:00Z") - Date.parse(first.sample_date + "T00:00:00Z")) / 86400000) + 1)
           : points.length;
@@ -778,8 +776,8 @@ export default {
           longest_sample_gap_days: gaps.length ? Math.max(...gaps) : 0,
           latest_count: latest?.member_count ?? null,
           latest_date: latest?.sample_date ?? null,
-          total_change: first && latest ? latest.member_count - first.member_count : null,
-          total_change_pct: first && first.member_count > 0 && latest ? Number(((latest.member_count - first.member_count) / first.member_count * 100).toFixed(2)) : null,
+          total_change: points.length > 1 ? latest.member_count - first.member_count : null,
+          total_change_pct: points.length > 1 && first.member_count > 0 && latest ? Number(((latest.member_count - first.member_count) / first.member_count * 100).toFixed(2)) : null,
           seven_day_change: weekBase && latest ? latest.member_count - weekBase.member_count : null,
           first_date: first?.sample_date ?? null
         };
@@ -913,7 +911,7 @@ export default {
       if (!["CLASSIFY_CANDIDATE", "REVIEW_NETWORK_BRIDGE", "REVIEW_CHANNEL_PAIR"].includes(type)) return json({ ok: false, error: "invalid_action_type" }, 400);
       if (!title) return json({ ok: false, error: "title_required" }, 400);
       if (!["HIGH", "MEDIUM", "LOW"].includes(priority)) return json({ ok: false, error: "invalid_priority" }, 400);
-      if (channelIds.some(id => !/^-?\\d+$/.test(id))) return json({ ok: false, error: "invalid_channel_ids" }, 400);
+      if (channelIds.some(id => !/^-?\d+$/.test(id))) return json({ ok: false, error: "invalid_channel_ids" }, 400);
       const id = randomToken(16);
       await env.DB.prepare(
         `INSERT OR IGNORE INTO growth_campaign_actions
@@ -943,7 +941,8 @@ export default {
       const hypothesis = body.hypothesis == null ? null : String(body.hypothesis).trim().slice(0, 1000);
       const successMetric = body.success_metric == null ? null : String(body.success_metric).trim().slice(0, 300);
       const measurementWindowDays = body.measurement_window_days == null ? null : ([7, 14, 30].includes(Number(body.measurement_window_days)) ? Number(body.measurement_window_days) : null);
-      const outcomeLabel = body.outcome_label == null ? null : String(body.outcome_label).trim();
+      const clearLabel = body.outcome_label === "";
+      const outcomeLabel = body.outcome_label == null || clearLabel ? null : String(body.outcome_label).trim();
       if (outcomeLabel != null && !["positive", "neutral", "negative", "inconclusive"].includes(outcomeLabel)) return json({ ok: false, error: "invalid_outcome_label" }, 400);
       const existing = await env.DB.prepare("SELECT id FROM growth_campaign_actions WHERE id = ? AND workspace_id = ?").bind(id, session.workspaceId).first();
       if (!existing) return json({ ok: false, error: "campaign_action_not_found" }, 404);
@@ -951,11 +950,11 @@ export default {
         `UPDATE growth_campaign_actions
             SET status = ?, notes = COALESCE(?, notes), outcome = COALESCE(?, outcome),
                 hypothesis = COALESCE(?, hypothesis), success_metric = COALESCE(?, success_metric),
-                measurement_window_days = COALESCE(?, measurement_window_days), outcome_label = COALESCE(?, outcome_label),
+                measurement_window_days = COALESCE(?, measurement_window_days), outcome_label = CASE WHEN ? = 1 THEN NULL ELSE COALESCE(?, outcome_label) END,
                 updated_by = ?, updated_at = datetime('now'),
-                completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) ELSE NULL END
+                completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) WHEN ? = 'archived' THEN completed_at ELSE NULL END
           WHERE id = ? AND workspace_id = ?`
-      ).bind(status, notes, outcome, hypothesis, successMetric, measurementWindowDays, outcomeLabel, session.email, status, id, session.workspaceId).run();
+      ).bind(status, notes, outcome, hypothesis, successMetric, measurementWindowDays, clearLabel ? 1 : 0, outcomeLabel, session.email, status, status, id, session.workspaceId).run();
       await writeAudit(env.DB, session, "campaign_action_updated_" + status, request, "campaign_action", id);
       return json({ ok: true, id, status });
     }

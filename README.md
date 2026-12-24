@@ -99,3 +99,6 @@ npm run db:migrations:remote
 Telegram's Bot API does not provide passive access to every public channel or a complete historical archive. The bot receives channel posts only from channels where it is present and authorized. A discovered channel is not automatically monitored; an administrator must add the bot before its posts can contribute further edges.
 
 The graph is an **observed-data graph**, not a complete Telegram network. Missing edges do not prove that no forwarding occurred. Forward counts are not views, impressions, or unique audience estimates.
+
+## Dashboard and tests
+Hash-routed views with a sidebar (bottom bar on mobile). Run `npm test`. See [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md).
