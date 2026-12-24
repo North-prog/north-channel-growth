@@ -315,7 +315,7 @@ const DISCOVERY_DEFAULT_QUERIES = [
   "fitness", "wellness", "travel", "food", "cooking", "technology",
   "gaming", "business", "finance", "education", "photography", "design",
   "music", "movies", "books", "parenting", "pets", "sports",
-  "art", "crypto", "marketing", "news", "community", " мотивация",
+  "art", "crypto", "marketing", "news", "community", "motivation",
   "мода", "красота", "путешествия", "образование", "спорт",
   "طراحی", "زیبایی", "آموزش", "فناوری", "سفر",
   "moda", "güzellik", "teknoloji", "eğitim"
