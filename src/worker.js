@@ -789,7 +789,9 @@ export default {
         channel_ids: (() => { try { return JSON.parse(action.channel_ids_json || "[]").map(String); } catch { return []; } })()
       })).map(action => {
         const actionDate = action.created_at.slice(0, 10);
-        const followupTarget = new Date(Date.parse(actionDate + "T00:00:00Z") + windowDays * 86400000).toISOString().slice(0, 10);
+        const actionWindowDays = [7, 14, 30].includes(Number(action.measurement_window_days))
+          ? Number(action.measurement_window_days) : windowDays;
+        const followupTarget = new Date(Date.parse(actionDate + "T00:00:00Z") + actionWindowDays * 86400000).toISOString().slice(0, 10);
         const impacts = action.channel_ids.map(id => {
           const points = grouped.get(id) ?? [];
           const baseline = [...points].reverse().find(point => point.sample_date <= actionDate);
@@ -804,7 +806,7 @@ export default {
             actual_elapsed_days: Math.round((Date.parse(followup.sample_date + "T00:00:00Z") - Date.parse(actionDate + "T00:00:00Z")) / 86400000)
           };
         });
-        return { ...action, measured_channels: impacts };
+        return { ...action, measurement_window_days: actionWindowDays, measured_channels: impacts };
       });
       return json({
         ok: true, days, window_days: windowDays, channels: channelMetrics, campaign_actions: campaignActions,
