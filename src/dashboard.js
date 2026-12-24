@@ -167,6 +167,7 @@ async function load(){
   renderRegistry(channels.channels);
   renderSpread(spread.posts||[]);
   renderDiscovery(discovery.candidates||[],discovery.public_candidates||[]);
+  if(discovery.last_crawl){const run=discovery.last_crawl;$('discovery-crawl-status').textContent='Last crawl: '+run.status+' · '+Number(run.query_count||0)+' topics · '+Number(run.candidates_seen||0).toLocaleString()+' listing matches · '+(run.completed_at||run.started_at)}
   renderContentClusters(clusters.clusters||[]);
   drawGraph();
  }catch(e){$('graph-label').textContent='Unable to load network';console.error(e)}
