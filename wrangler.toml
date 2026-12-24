@@ -2,6 +2,9 @@ name = "north-channel-growth"
 main = "src/worker.js"
 compatibility_date = "2026-12-22"
 
+[triggers]
+crons = ["15 3 * * *"]
+
 [observability]
 enabled = true
 
