@@ -103,3 +103,54 @@ test("public landing and login routes", async () => {
   assert.match(await (await call("/")).text(), /channel intelligence cockpit/);
   assert.match(await (await call("/login")).text(), /id="login"/);
 });
+
+
+test("Telegram force-join gate prompts non-members and unlocks verified members", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalChannelId = env.FORCE_JOIN_CHANNEL_ID;
+  const originalChannelUrl = env.FORCE_JOIN_CHANNEL_URL;
+  env.FORCE_JOIN_CHANNEL_ID = "@north_test_channel";
+  env.FORCE_JOIN_CHANNEL_URL = "https://t.me/north_test_channel";
+  const calls = [];
+  let memberStatus = "left";
+  globalThis.fetch = async (url, init) => {
+    const method = String(url).split("/").pop();
+    const payload = JSON.parse(init.body);
+    calls.push({ method, payload });
+    let result = true;
+    if (method === "getChatMember") result = { status: memberStatus };
+    return new Response(JSON.stringify({ ok: true, result }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const start = await call("/telegram/webhook", "POST", {
+      update_id: 501,
+      message: { message_id: 1, chat: { id: 700, type: "private" }, from: { id: 700 }, text: "/start" }
+    }, { "X-Telegram-Bot-Api-Secret-Token": "s" });
+    assert.equal(start.status, 200);
+    assert.ok(calls.some(x => x.method === "sendMessage" &&
+      x.payload.reply_markup.inline_keyboard[0][0].url === "https://t.me/north_test_channel"));
+    assert.ok(calls.some(x => x.method === "sendMessage" &&
+      x.payload.reply_markup.inline_keyboard[1][0].callback_data === "force_join:check"));
+
+    memberStatus = "member";
+    const checked = await call("/telegram/webhook", "POST", {
+      update_id: 502,
+      callback_query: {
+        id: "callback-1", data: "force_join:check", from: { id: 700 },
+        message: { message_id: 2, chat: { id: 700, type: "private" } }
+      }
+    }, { "X-Telegram-Bot-Api-Secret-Token": "s" });
+    assert.equal(checked.status, 200);
+    assert.ok(calls.some(x => x.method === "getChatMember" && x.payload.user_id === 700));
+    assert.ok(calls.some(x => x.method === "answerCallbackQuery" && x.payload.callback_query_id === "callback-1"));
+    assert.ok(calls.some(x => x.method === "sendMessage" && /دسترسی شما به ربات فعال است/.test(x.payload.text)));
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalChannelId === undefined) delete env.FORCE_JOIN_CHANNEL_ID;
+    else env.FORCE_JOIN_CHANNEL_ID = originalChannelId;
+    if (originalChannelUrl === undefined) delete env.FORCE_JOIN_CHANNEL_URL;
+    else env.FORCE_JOIN_CHANNEL_URL = originalChannelUrl;
+  }
+});
