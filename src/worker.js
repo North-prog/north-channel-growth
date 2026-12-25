@@ -321,19 +321,38 @@ const DISCOVERY_DEFAULT_QUERIES = [
   "moda", "güzellik", "teknoloji", "eğitim"
 ];
 
+function inferDiscoveryLanguage(value, supplied) {
+  const explicit = String(supplied || "").trim().toLowerCase();
+  if (explicit && explicit !== "unknown" && explicit !== "und") return explicit.slice(0, 40);
+  const text = String(value || "");
+  if (/[А-Яа-яЁё]/u.test(text)) return "russian";
+  if (/[\u0600-\u06FF]/u.test(text)) return /[پچژگکی]/u.test(text) ? "persian" : "arabic";
+  if (/[ぁ-ゟ゠-ヿ]/u.test(text)) return "japanese";
+  if (/[가-힣]/u.test(text)) return "korean";
+  if (/[\u4E00-\u9FFF]/u.test(text)) return "chinese";
+  if (/[Α-ώ]/u.test(text)) return "greek";
+  if (/[א-ת]/u.test(text)) return "hebrew";
+  return null;
+}
+
 function discoveryScore(item, query) {
-  const title = String(item.name || item.title || "").toLowerCase();
-  const description = String(item.short_description || item.description || "").toLowerCase();
-  const category = String(item.category || "").toLowerCase();
+  const title = String(item.name || item.title || "").normalize("NFKC").toLowerCase();
+  const description = String(item.short_description || item.description || "").normalize("NFKC").toLowerCase();
+  const category = String(item.category || "").normalize("NFKC").toLowerCase();
   const username = String(item.username || "").toLowerCase();
   const corpus = [title, description, category, username].join(" ");
-  const tokens = query.toLowerCase().split(/\s+/).filter(token => token.length > 2);
+  const tokens = [...new Set(String(query || "").normalize("NFKC").toLowerCase().split(/\s+/).filter(token => token.length > 2))];
   const matched = tokens.filter(token => corpus.includes(token)).length;
-  const relevance = tokens.length ? Math.round((matched / tokens.length) * 75) : 0;
-  const categoryBoost = /fashion|beauty|lifestyle|dance|music|personal|wellness/.test(category) ? 15 : 0;
-  const members = Number(item.total_members || item.members_count || 0);
-  const audienceBoost = members >= 10000 ? 10 : members >= 1000 ? 6 : members >= 100 ? 3 : 0;
-  return Math.min(100, relevance + categoryBoost + audienceBoost);
+  const relevance = tokens.length ? Math.round((matched / tokens.length) * 40) : 0;
+  const completeness = (title ? 6 : 0) + (description.length >= 40 ? 8 : description.length ? 4 : 0) + (category ? 3 : 0) + (username ? 3 : 0);
+  const rawMembers = Number(item.total_members ?? item.members_count ?? item.member_count ?? 0);
+  const members = Number.isFinite(rawMembers) && rawMembers > 0 ? rawMembers : 0;
+  const audience = members ? Math.min(20, Math.round(Math.log10(members + 1) * 5)) : 0;
+  const language = inferDiscoveryLanguage([title, description].join(" "), item.language);
+  const languageConfidence = language ? 10 : 0;
+  const categoryRelevance = category && tokens.some(token => category.includes(token)) ? 10 : 0;
+  // This is a directory metadata-fit score, not a measure of engagement or channel quality.
+  return Math.min(95, relevance + completeness + audience + languageConfidence + categoryRelevance);
 }
 
 async function discoveryQueries(db, supplied) {
@@ -397,7 +416,7 @@ async function discoverPublicChannels(env, suppliedQueries) {
         const title = String(item.name || item.title || username).slice(0, 200);
         const type = item.type === "supergroup" || item.type === "group" ? "supergroup" : "channel";
         const category = item.category == null ? null : String(item.category).slice(0, 80);
-        const language = item.language == null ? null : String(item.language).slice(0, 40);
+        const language = inferDiscoveryLanguage([title, item.short_description || item.description || ""].join(" "), item.language);
         const rawMembers = Number(item.total_members ?? item.members_count ?? item.member_count);
         const members = Number.isFinite(rawMembers) && rawMembers >= 0 ? Math.trunc(rawMembers) : null;
         const description = String(item.short_description || item.description || "").slice(0, 1000);
