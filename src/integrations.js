@@ -50,7 +50,7 @@ export async function searchTelemetr(env, term, limit = 20) {
     const lang = String(row.language || "").toLowerCase();
     return /^(fa|fas|per|persian|farsi)$/.test(lang) || PERSIAN_MARKERS.test(text);
   }).map(row => ({
-    username: String(row.username || row.link || "").replace(/^@/, "").replace(/^https?:\\/\\/t\\.me\\//, "").replace(/\\/$/, ""),
+    username: String(row.username || row.link || "").replace(/^@/, "").replace(/^https?:\/\/t\.me\//, "").replace(/\/$/, ""),
     title: String(row.name || row.title || "").slice(0, 200),
     language: "persian",
     member_count: Number(row.members_count ?? row.member_count ?? row.subscribers ?? 0) || null,
@@ -83,7 +83,7 @@ export async function searchTgstat(env, term, limit = 20) {
     const text = [row.title, row.about, row.description].filter(Boolean).join(" ");
     return String(row.lang || row.language || "").toLowerCase() === "fa" || PERSIAN_MARKERS.test(text);
   }).map(row => ({
-    username: String(row.username || row.link || "").replace(/^@/, "").replace(/^https?:\\/\\/t\\.me\\//, "").replace(/\\/$/, ""),
+    username: String(row.username || row.link || "").replace(/^@/, "").replace(/^https?:\/\/t\.me\//, "").replace(/\/$/, ""),
     title: String(row.title || row.name || "").slice(0, 200),
     language: "persian",
     member_count: Number(row.participants_count ?? row.members_count ?? 0) || null,
