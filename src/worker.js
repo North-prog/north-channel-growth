@@ -311,28 +311,25 @@ async function getNetwork(db, root, depth) {
 // Broad public-directory discovery seeds. A rotating eight-query window keeps
 // each Worker invocation bounded while covering more niches and languages over time.
 const DISCOVERY_DEFAULT_QUERIES = [
-  "lifestyle", "fashion", "beauty", "makeup", "skincare", "ballet",
-  "fitness", "wellness", "travel", "food", "cooking", "technology",
-  "gaming", "business", "finance", "education", "photography", "design",
-  "music", "movies", "books", "parenting", "pets", "sports",
-  "art", "crypto", "marketing", "news", "community", "motivation",
-  "мода", "красота", "путешествия", "образование", "спорт",
-  "طراحی", "زیبایی", "آموزش", "فناوری", "سفر",
-  "moda", "güzellik", "teknoloji", "eğitim"
+  "کانال فارسی", "اخبار فارسی", "سرگرمی فارسی", "آموزش فارسی",
+  "فناوری فارسی", "کسب و کار فارسی", "اقتصاد فارسی", "سرمایه گذاری فارسی",
+  "سلامت فارسی", "ورزش فارسی", "فوتبال فارسی", "موسیقی فارسی",
+  "فیلم فارسی", "کتاب فارسی", "آشپزی فارسی", "غذا فارسی",
+  "زیبایی فارسی", "مد و لباس فارسی", "سبک زندگی فارسی", "سفر فارسی",
+  "گردشگری ایران", "عکاسی فارسی", "هنر فارسی", "طراحی فارسی",
+  "برنامه نویسی فارسی", "هوش مصنوعی فارسی", "دانشگاه فارسی", "دانشجو فارسی",
+  "مهاجرت فارسی", "کسب درآمد فارسی", "بازاریابی فارسی", "تبلیغات فارسی",
+  "طنز فارسی", "داستان فارسی", "شعر فارسی", "ادبیات فارسی",
+  "روانشناسی فارسی", "خانواده فارسی", "مادر و کودک فارسی", "کانال ایرانی"
 ];
 
 function inferDiscoveryLanguage(value, supplied) {
   const explicit = String(supplied || "").trim().toLowerCase();
-  if (explicit && explicit !== "unknown" && explicit !== "und") return explicit.slice(0, 40);
-  const text = String(value || "");
-  if (/[А-Яа-яЁё]/u.test(text)) return "russian";
-  if (/[\u0600-\u06FF]/u.test(text)) return /[پچژگکی]/u.test(text) ? "persian" : "arabic";
-  if (/[ぁ-ゟ゠-ヿ]/u.test(text)) return "japanese";
-  if (/[가-힣]/u.test(text)) return "korean";
-  if (/[\u4E00-\u9FFF]/u.test(text)) return "chinese";
-  if (/[Α-ώ]/u.test(text)) return "greek";
-  if (/[א-ת]/u.test(text)) return "hebrew";
-  return null;
+  if (/^(fa|fas|per|persian|farsi)$/.test(explicit)) return "persian";
+  if (explicit && explicit !== "unknown" && explicit !== "und") return null;
+  // Conservative script-based detection: require Persian-specific letters to avoid
+  // treating Arabic-language listings as Persian merely because they share a script.
+  return /[پچژگکی]/u.test(String(value || "")) ? "persian" : null;
 }
 
 function discoveryScore(item, query) {
@@ -361,20 +358,6 @@ async function discoveryQueries(db, supplied) {
   }
 
   const seeds = [...DISCOVERY_DEFAULT_QUERIES];
-  try {
-    const channels = await db.prepare(
-      "SELECT title FROM channels WHERE connected_at IS NOT NULL AND title IS NOT NULL ORDER BY connected_at DESC LIMIT 20"
-    ).all();
-    for (const row of channels.results || []) {
-      const terms = String(row.title || "").normalize("NFKC").match(/[\p{L}\p{N}]{3,}/gu) || [];
-      for (const term of terms.slice(0, 2)) {
-        if (!seeds.some(query => query.toLocaleLowerCase() === term.toLocaleLowerCase())) seeds.push(term);
-      }
-    }
-  } catch (error) {
-    console.error("Could not derive discovery terms from connected channels", error);
-  }
-
   const unique = [...new Map(seeds.map(query => [query.toLocaleLowerCase(), query])).values()];
   // Rotate by UTC day so repeated daily runs explore different slices of the catalogue.
   const day = Math.floor(Date.now() / 86400000);
@@ -417,6 +400,7 @@ async function discoverPublicChannels(env, suppliedQueries) {
         const type = item.type === "supergroup" || item.type === "group" ? "supergroup" : "channel";
         const category = item.category == null ? null : String(item.category).slice(0, 80);
         const language = inferDiscoveryLanguage([title, item.short_description || item.description || ""].join(" "), item.language);
+        if (language !== "persian") continue;
         const rawMembers = Number(item.total_members ?? item.members_count ?? item.member_count);
         const members = Number.isFinite(rawMembers) && rawMembers >= 0 ? Math.trunc(rawMembers) : null;
         const description = String(item.short_description || item.description || "").slice(0, 1000);
