@@ -46,7 +46,9 @@ Stack:
 Existing bindings and secrets:
 - D1 binding: `DB`
 - Secret: `TELEGRAM_WEBHOOK_SECRET`
-- Secret: `BOT_TOKEN` (reserved for future Bot API operations)
+- Secret: `BOT_TOKEN` — Telegram Bot API token (required for bot interactions and force-join checks)
+- Variable: `FORCE_JOIN_CHANNEL_ID` — numeric channel ID or `@public_channel_username` used by `getChatMember`.
+- Variable: `FORCE_JOIN_CHANNEL_URL` — HTTPS `https://t.me/...` invite/public link shown to users.
 - Secrets: `NORTH_ADMIN_EMAIL`, `NORTH_ADMIN_PASSWORD` (required for dashboard login)
 
 Never put secret values in Git.
@@ -93,6 +95,14 @@ Apply D1 migrations with:
 ```bash
 npm run db:migrations:remote
 ```
+
+## Telegram bot force-join gate
+
+Set `FORCE_JOIN_CHANNEL_ID` and `FORCE_JOIN_CHANNEL_URL` to enable the Persian-language membership gate for Telegram bot users. On `/start` or another incoming private message, the bot checks membership using `getChatMember`; non-members receive a channel-join link and a **عضو شدم؛ بررسی کن** button. The callback re-checks membership server-side before confirming access. `creator`, `administrator`, `member`, and `restricted` with `is_member=true` count as members; `left` and `kicked` do not.
+
+**Telegram setup requirement:** add the bot to the required channel as an administrator (with no posting permissions required) so `getChatMember` can reliably inspect other users. Configure the webhook to receive `message` and `callback_query` updates. Keep the bot token in Worker Secrets and the channel ID/link in Worker Variables; never commit credentials. If either force-join variable is missing or the link is invalid, users are told the gate is not configured rather than being granted access.
+
+This gate currently protects the Telegram bot interaction entry point. It does not gate the separate web dashboard login.
 
 ## Important coverage limitation
 
