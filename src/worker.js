@@ -144,14 +144,14 @@ async function contentFingerprint(post) {
 
 async function telegramApi(env, method, payload) {
   if (!env.BOT_TOKEN) throw new Error("telegram_bot_token_not_configured");
-  const response = await fetch(\`https://api.telegram.org/bot\${env.BOT_TOKEN}/\${method}\`, {
+  const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(10000),
   });
   const data = await response.json();
-  if (!response.ok || !data.ok) throw new Error(\`telegram_\${method}_failed\`);
+  if (!response.ok || !data.ok) throw new Error(`telegram_${method}_failed`);
   return data.result;
 }
 
