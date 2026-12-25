@@ -75,7 +75,7 @@ export async function searchTgstat(env, term, limit = 20) {
   url.searchParams.set("q", term);
   url.searchParams.set("search_by_description", "1");
   url.searchParams.set("peer_type", "channel");
-  url.searchParams.set("country", "ir");
+  url.searchParams.set("language", "persian");
   url.searchParams.set("limit", String(Math.min(50, Math.max(1, limit))));
   const data = await requestJson(url, { headers: { Accept: "application/json" } });
   const rows = data?.response?.items || data?.items || [];
