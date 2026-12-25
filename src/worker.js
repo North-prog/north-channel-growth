@@ -1,4 +1,5 @@
 import { dashboard } from "./dashboard.js";
+import { integrationStatus, testTelemetr, testTgstat, searchTelemetr, searchTgstat } from "./integrations.js";
 import { landing } from "./landing.js";
 
 const json = (data, status = 200) =>
@@ -611,6 +612,41 @@ export default {
       } catch (error) {
         console.error("Webhook processing failed", error);
         return json({ ok: false, error: "webhook processing failed" }, 500);
+      }
+    }
+
+    if (url.pathname === "/api/integrations/status" && request.method === "GET") {
+      return json({ ok: true, ...integrationStatus(env) });
+    }
+
+    if (url.pathname === "/api/integrations/test" && request.method === "POST") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      const results = {};
+      for (const [id, check] of [["telemetr", testTelemetr], ["tgstat", testTgstat]]) {
+        try { results[id] = await check(env); }
+        catch (error) { results[id] = { ok: false, status: "error", error: String(error?.message || error).slice(0, 120) }; }
+      }
+      await writeAudit(env.DB, session, "integration_connection_test", request, "integrations", null);
+      return json({ ok: true, results });
+    }
+
+    if (url.pathname === "/api/integrations/search" && request.method === "POST") {
+      if (!["owner", "admin"].includes(session.role)) return json({ ok: false, error: "forbidden" }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
+      const term = String(body.query || "").normalize("NFKC").trim();
+      const provider = String(body.provider || "").toLowerCase();
+      if (term.length < 2 || term.length > 80 || !/[پچژگکی]/u.test(term)) return json({ ok: false, error: "query_must_be_persian" }, 400);
+      if (!["telemetr", "tgstat"].includes(provider)) return json({ ok: false, error: "unsupported_provider" }, 400);
+      try {
+        const candidates = provider === "telemetr"
+          ? await searchTelemetr(env, term, 30)
+          : await searchTgstat(env, term, 30);
+        await writeAudit(env.DB, session, "integration_discovery_preview", request, "provider", provider);
+        return json({ ok: true, provider, query: term, candidates, persisted: false,
+          note: "Preview only. Candidates are not saved until provider schema and Persian-language classification are verified." });
+      } catch (error) {
+        return json({ ok: false, provider, error: String(error?.message || error).slice(0, 160) }, 502);
       }
     }
 
