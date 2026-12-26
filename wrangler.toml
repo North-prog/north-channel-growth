@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-12-22"
 
 [triggers]
-crons = ["15 3 * * *"]
+crons = ["15 3 * * *", "45 * * * *"]
 
 [observability]
 enabled = true
