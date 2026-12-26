@@ -252,17 +252,16 @@ async function getNetwork(db, root, depth) {
 
   for (let level = 0; level < depth && frontier.size; level += 1) {
     const ids = [...frontier];
-    const placeholders = ids.map(() => "?").join(", ");
     const result = await db.prepare(
       `SELECT source_chat_id, source_username, source_title,
               destination_chat_id, destination_username, destination_title,
               forward_count, first_seen_at, last_seen_at
          FROM channel_edges
-        WHERE source_chat_id IN (${placeholders})
-           OR destination_chat_id IN (${placeholders})
+        WHERE source_chat_id IN (SELECT value FROM json_each(?1))
+           OR destination_chat_id IN (SELECT value FROM json_each(?1))
         ORDER BY forward_count DESC
         LIMIT 1000`
-    ).bind(...ids, ...ids).all();
+    ).bind(JSON.stringify(ids)).all();
 
     const next = new Set();
     for (const edge of result.results ?? []) {
@@ -311,29 +310,45 @@ async function getNetwork(db, root, depth) {
 // Broad public-directory discovery seeds. A rotating eight-query window keeps
 // each Worker invocation bounded while covering more niches and languages over time.
 const DISCOVERY_DEFAULT_QUERIES = [
-  "lifestyle", "fashion", "beauty", "makeup", "skincare", "ballet",
-  "fitness", "wellness", "travel", "food", "cooking", "technology",
-  "gaming", "business", "finance", "education", "photography", "design",
-  "music", "movies", "books", "parenting", "pets", "sports",
-  "art", "crypto", "marketing", "news", "community", "motivation",
-  "мода", "красота", "путешествия", "образование", "спорт",
-  "طراحی", "زیبایی", "آموزش", "فناوری", "سفر",
-  "moda", "güzellik", "teknoloji", "eğitim"
+  "کانال فارسی", "اخبار فارسی", "سرگرمی فارسی", "آموزش فارسی",
+  "فناوری فارسی", "کسب و کار فارسی", "اقتصاد فارسی", "سرمایه گذاری فارسی",
+  "سلامت فارسی", "ورزش فارسی", "فوتبال فارسی", "موسیقی فارسی",
+  "فیلم فارسی", "کتاب فارسی", "آشپزی فارسی", "غذا فارسی",
+  "زیبایی فارسی", "مد و لباس فارسی", "سبک زندگی فارسی", "سفر فارسی",
+  "گردشگری ایران", "عکاسی فارسی", "هنر فارسی", "طراحی فارسی",
+  "برنامه نویسی فارسی", "هوش مصنوعی فارسی", "دانشگاه فارسی", "دانشجو فارسی",
+  "مهاجرت فارسی", "کسب درآمد فارسی", "بازاریابی فارسی", "تبلیغات فارسی",
+  "طنز فارسی", "داستان فارسی", "شعر فارسی", "ادبیات فارسی",
+  "روانشناسی فارسی", "خانواده فارسی", "مادر و کودک فارسی", "کانال ایرانی"
 ];
 
+function inferDiscoveryLanguage(value, supplied) {
+  const explicit = String(supplied || "").trim().toLowerCase();
+  if (/^(fa|fas|per|persian|farsi)$/.test(explicit)) return "persian";
+  if (explicit && explicit !== "unknown" && explicit !== "und") return null;
+  // Conservative script-based detection: require Persian-specific letters to avoid
+  // treating Arabic-language listings as Persian merely because they share a script.
+  return /[پچژگکی]/u.test(String(value || "")) ? "persian" : null;
+}
+
 function discoveryScore(item, query) {
-  const title = String(item.name || item.title || "").toLowerCase();
-  const description = String(item.short_description || item.description || "").toLowerCase();
-  const category = String(item.category || "").toLowerCase();
+  const title = String(item.name || item.title || "").normalize("NFKC").toLowerCase();
+  const description = String(item.short_description || item.description || "").normalize("NFKC").toLowerCase();
+  const category = String(item.category || "").normalize("NFKC").toLowerCase();
   const username = String(item.username || "").toLowerCase();
   const corpus = [title, description, category, username].join(" ");
-  const tokens = query.toLowerCase().split(/\s+/).filter(token => token.length > 2);
+  const tokens = [...new Set(String(query || "").normalize("NFKC").toLowerCase().split(/\s+/).filter(token => token.length > 2))];
   const matched = tokens.filter(token => corpus.includes(token)).length;
-  const relevance = tokens.length ? Math.round((matched / tokens.length) * 75) : 0;
-  const categoryBoost = /fashion|beauty|lifestyle|dance|music|personal|wellness/.test(category) ? 15 : 0;
-  const members = Number(item.total_members || item.members_count || 0);
-  const audienceBoost = members >= 10000 ? 10 : members >= 1000 ? 6 : members >= 100 ? 3 : 0;
-  return Math.min(100, relevance + categoryBoost + audienceBoost);
+  const relevance = tokens.length ? Math.round((matched / tokens.length) * 40) : 0;
+  const completeness = (title ? 6 : 0) + (description.length >= 40 ? 8 : description.length ? 4 : 0) + (category ? 3 : 0) + (username ? 3 : 0);
+  const rawMembers = Number(item.total_members ?? item.members_count ?? item.member_count ?? 0);
+  const members = Number.isFinite(rawMembers) && rawMembers > 0 ? rawMembers : 0;
+  const audience = members ? Math.min(20, Math.round(Math.log10(members + 1) * 5)) : 0;
+  const language = inferDiscoveryLanguage([title, description].join(" "), item.language);
+  const languageConfidence = language ? 10 : 0;
+  const categoryRelevance = category && tokens.some(token => category.includes(token)) ? 10 : 0;
+  // This is a directory metadata-fit score, not a measure of engagement or channel quality.
+  return Math.min(95, relevance + completeness + audience + languageConfidence + categoryRelevance);
 }
 
 async function discoveryQueries(db, supplied) {
@@ -342,20 +357,6 @@ async function discoveryQueries(db, supplied) {
   }
 
   const seeds = [...DISCOVERY_DEFAULT_QUERIES];
-  try {
-    const channels = await db.prepare(
-      "SELECT title FROM channels WHERE connected_at IS NOT NULL AND title IS NOT NULL ORDER BY connected_at DESC LIMIT 20"
-    ).all();
-    for (const row of channels.results || []) {
-      const terms = String(row.title || "").normalize("NFKC").match(/[\p{L}\p{N}]{3,}/gu) || [];
-      for (const term of terms.slice(0, 2)) {
-        if (!seeds.some(query => query.toLocaleLowerCase() === term.toLocaleLowerCase())) seeds.push(term);
-      }
-    }
-  } catch (error) {
-    console.error("Could not derive discovery terms from connected channels", error);
-  }
-
   const unique = [...new Map(seeds.map(query => [query.toLocaleLowerCase(), query])).values()];
   // Rotate by UTC day so repeated daily runs explore different slices of the catalogue.
   const day = Math.floor(Date.now() / 86400000);
@@ -397,7 +398,8 @@ async function discoverPublicChannels(env, suppliedQueries) {
         const title = String(item.name || item.title || username).slice(0, 200);
         const type = item.type === "supergroup" || item.type === "group" ? "supergroup" : "channel";
         const category = item.category == null ? null : String(item.category).slice(0, 80);
-        const language = item.language == null ? null : String(item.language).slice(0, 40);
+        const language = inferDiscoveryLanguage([title, item.short_description || item.description || ""].join(" "), item.language);
+        if (language !== "persian") continue;
         const rawMembers = Number(item.total_members ?? item.members_count ?? item.member_count);
         const members = Number.isFinite(rawMembers) && rawMembers >= 0 ? Math.trunc(rawMembers) : null;
         const description = String(item.short_description || item.description || "").slice(0, 1000);
@@ -463,7 +465,7 @@ const LOGIN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><
 document.querySelector('#login').addEventListener('submit',async e=>{e.preventDefault();const b=document.querySelector('#submit'),err=document.querySelector('#error');b.disabled=true;b.textContent='SIGNING IN';err.textContent='';try{const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Sign-in failed');location.replace('/')}catch(x){err.textContent=x.message||'Unable to sign in'}finally{b.disabled=false;b.textContent='CONTINUE'}});
 </script></body></html>`;
 
-export default {
+const app = {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(Promise.allSettled([
       collectGrowthSnapshots(env),
@@ -596,12 +598,17 @@ export default {
           await storeChannelPost(update, env);
         }
 
+        const member = update.my_chat_member;
+        if (member?.chat?.type === "channel" && member.new_chat_member?.status === "administrator") {
+          await registerChannel(env.DB, member.chat, true);
+        }
+
         await env.DB.prepare(
           `INSERT OR IGNORE INTO webhook_events (update_id, event_type)
            VALUES (?, ?)`
         ).bind(
           update.update_id ?? null,
-          update.channel_post ? "channel_post" : "other"
+          update.channel_post ? "channel_post" : member ? "my_chat_member" : "other"
         ).run();
 
         return json({ ok: true });
@@ -657,9 +664,11 @@ export default {
       const result = await env.DB.prepare(
         `SELECT c.telegram_chat_id, c.username, c.title, c.connected_at,
                 CASE WHEN c.connected_at IS NOT NULL THEN 1 ELSE 0 END AS connected,
-                cc.category AS category, cc.notes AS classification_notes
+                cc.category AS category, cc.notes AS classification_notes,
+                ca.status AS access_status
            FROM channels c
            LEFT JOIN channel_classifications cc ON cc.telegram_chat_id = c.telegram_chat_id
+           LEFT JOIN channel_access_consents ca ON ca.telegram_chat_id = c.telegram_chat_id
           ORDER BY connected DESC, COALESCE(c.title, c.username, c.telegram_chat_id) COLLATE NOCASE
           LIMIT 250`
       ).all();
@@ -848,12 +857,14 @@ export default {
               ? "AND (lower(COALESCE(category,'')) LIKE '%personal%' OR lower(COALESCE(category,'')) LIKE '%blog%')"
               : category === "lifestyle_scope"
                 ? "AND (lower(COALESCE(category,'')) LIKE '%lifestyle%' OR lower(COALESCE(category,'')) LIKE '%fashion%' OR lower(COALESCE(category,'')) LIKE '%beauty%' OR lower(COALESCE(category,'')) LIKE '%music%' OR lower(COALESCE(category,'')) LIKE '%dance%')"
-                : category ? "AND lower(COALESCE(category,'')) LIKE ?" : "";
-      const publicParams = category && !["unclassified", "fashion-beauty", "music-entertainment", "personal-daily", "lifestyle_scope"].includes(category)
+                : category === "local-community"
+                  ? "AND (lower(COALESCE(category,'')) LIKE '%local%' OR lower(COALESCE(category,'')) LIKE '%community%')"
+                  : category ? "AND lower(COALESCE(category,'')) LIKE ?" : "";
+      const publicParams = category && !["unclassified", "fashion-beauty", "music-entertainment", "personal-daily", "lifestyle_scope", "local-community"].includes(category)
         ? ["%" + category.toLowerCase() + "%", limit]
         : [limit];
       const publicResult = await env.DB.prepare(
-        "SELECT username,title,listing_type,category,language,member_count,description,source_url,source_provider,match_score,matched_queries,first_seen_at,last_seen_at FROM discovery_candidates WHERE status='candidate' " + publicCategoryFilter + " ORDER BY match_score DESC,member_count DESC,last_seen_at DESC LIMIT ?"
+        "SELECT username,title,listing_type,category,language,member_count,description,source_url,source_provider,match_score,matched_queries,first_seen_at,last_seen_at FROM discovery_candidates WHERE status='candidate' AND lower(COALESCE(language,'')) IN ('persian','farsi','fa','fas') " + publicCategoryFilter + " ORDER BY match_score DESC,member_count DESC,last_seen_at DESC LIMIT ?"
       ).bind(...publicParams).all();
       const lastCrawl = await env.DB.prepare(
         "SELECT source,started_at,completed_at,query_count,candidates_seen,error_count,status,queries_json FROM discovery_crawl_runs ORDER BY id DESC LIMIT 1"
@@ -899,7 +910,8 @@ export default {
            LEFT JOIN outbound o ON o.chat_id = c.telegram_chat_id
           WHERE (COALESCE(i.inbound_partners, 0) + COALESCE(o.outbound_partners, 0)) > 0
             ${categorySql}
-          ORDER BY total_partners DESC,
+          ORDER BY COALESCE(i.inbound_partners, 0) * COALESCE(o.outbound_partners, 0) DESC,
+                   total_partners DESC,
                    (COALESCE(i.inbound_forwards, 0) + COALESCE(o.outbound_forwards, 0)) DESC
           LIMIT ?`
       ).bind(...params).all();
@@ -1589,5 +1601,17 @@ export default {
     }
 
     return new Response("Not Found", { status: 404 });
+  },
+};
+
+export default {
+  scheduled: app.scheduled,
+  async fetch(request, env) {
+    try {
+      return await app.fetch(request, env);
+    } catch (error) {
+      console.error("Unhandled request error", error);
+      return json({ ok: false, error: "internal_error" }, 500);
+    }
   },
 };

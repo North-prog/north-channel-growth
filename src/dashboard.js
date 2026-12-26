@@ -381,8 +381,30 @@ function renderConnections(edges){
  const sorted=[...edges].sort((a,b)=>b.forward_count-a.forward_count).slice(0,12);
  $('connections').innerHTML=sorted.length?sorted.map(e=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(e.source_title||e.source_username||e.source_chat_id)+' → '+escapeHtml(e.destination_title||e.destination_username||e.destination_chat_id)+'</strong><small>'+escapeHtml(e.source_chat_id)+' → '+escapeHtml(e.destination_chat_id)+'</small></div><span class="count">'+Number(e.forward_count).toLocaleString()+'</span></div>').join(''):'<div class="empty">No connections recorded yet.</div>';
 }
+function registryControls(c){
+ const id=escapeHtml(c.telegram_chat_id),granted=c.access_status==='permission_received';
+ const options=[['unclassified','Needs review'],['lifestyle','Lifestyle'],['personal-daily','Personal daily'],['fashion-beauty','Fashion & beauty'],['music-entertainment','Music & entertainment'],['local-community','Local community'],['other','Other']].map(([v,t])=>'<option value="'+v+'" '+((c.category||'unclassified')===v?'selected':'')+'>'+t+'</option>').join('');
+ return '<select class="field" data-own-category="'+id+'" aria-label="Category">'+options+'</select><button class="profile" data-own-access="'+id+'" data-status="'+(granted?'permission_revoked':'permission_received')+'">'+(granted?'REVOKE PERMISSION':'RECORD PERMISSION')+'</button>';
+}
+async function saveOwnChannel(url,body){
+ try{
+  const data=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+  if(!data.ok)throw new Error(data.error||'Save failed');
+  toast('Saved.');await load();
+ }catch(error){toast(error.message)}
+}
+$('registry').addEventListener('click',e=>{
+ const b=e.target.closest('[data-own-access]');
+ if(!b)return;
+ const status=b.dataset.status;
+ if(!confirm(status==='permission_received'?'Confirm that you administer this channel or its administrator authorized member-count tracking?':'Record that permission has been revoked for this channel?'))return;
+ saveOwnChannel('/api/channel-access',{chat_id:b.dataset.ownAccess,status});
+});
+$('registry').addEventListener('change',e=>{
+ if(e.target.matches('[data-own-category]'))saveOwnChannel('/api/channel-classifications',{chat_id:e.target.dataset.ownCategory,category:e.target.value});
+});
 function renderRegistry(channels){
- $('registry').innerHTML=channels.length?channels.slice(0,15).map(c=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(name(c))+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+(c.connected?'CONNECTED':'DISCOVERED')+'</small></div><div class="item-actions"><span class="tag">'+(c.connected?'LIVE':'NODE')+'</span><button class="profile" data-profile-id="'+escapeHtml(c.telegram_chat_id)+'">PROFILE</button></div></div>').join(''):'<div class="empty">No channels registered yet.</div>';
+ $('registry').innerHTML=channels.length?channels.slice(0,15).map(c=>'<div class="item"><div class="item-main"><strong>'+escapeHtml(name(c))+'</strong><small>'+escapeHtml(c.telegram_chat_id)+' · '+(c.connected?'CONNECTED':'DISCOVERED')+'</small></div><div class="item-actions"><span class="tag">'+(c.connected?'LIVE':'NODE')+'</span>'+(c.connected?registryControls(c):'')+'<button class="profile" data-profile-id="'+escapeHtml(c.telegram_chat_id)+'">PROFILE</button></div></div>').join(''):'<div class="empty">No channels registered yet.</div>';
  $('registry').onclick=e=>{const b=e.target.closest('[data-profile-id]');if(b)openChannelProfile(b.dataset.profileId)};
 }
 function renderSpread(posts){

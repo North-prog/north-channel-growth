@@ -75,8 +75,11 @@ test("public directory crawler stores and returns indexed channel candidates", a
   globalThis.fetch = async (url) => {
     assert.match(String(url), /^https:\/\/telediscover\.com\/api\/v1\/search\//);
     return new Response(JSON.stringify([
-      { username: "fashion_daily_test", name: "Fashion Daily Test", type: "channel",
-        category: "fashion", language: "en", total_members: 12500,
+      { username: "persian_fashion_test", name: "مد و زیبایی فارسی", type: "channel",
+        category: "fashion", language: "fa", total_members: 12500,
+        short_description: "کانال فارسی درباره مد و زیبایی" },
+      { username: "english_fashion_test", name: "Fashion Daily", type: "channel",
+        category: "fashion", language: "en", total_members: 9000,
         short_description: "Fashion and beauty updates" }
     ]), { status: 200, headers: { "Content-Type": "application/json" } });
   };
@@ -88,7 +91,7 @@ test("public directory crawler stores and returns indexed channel candidates", a
     assert.equal(crawl.candidates_seen, 1);
     const queue = await (await call("/api/discovery")).json();
     assert.equal(queue.public_candidates.length, 1);
-    assert.equal(queue.public_candidates[0].username, "fashion_daily_test");
+    assert.equal(queue.public_candidates[0].username, "persian_fashion_test");
     assert.equal(queue.public_candidates[0].member_count, 12500);
     assert.equal(queue.public_candidates[0].source_provider, "telediscover");
   } finally {
