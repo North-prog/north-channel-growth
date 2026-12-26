@@ -10,7 +10,7 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/monitor" || url.pathname === "/api/monitor/run") {
+    if (url.pathname === "/api/monitor" || url.pathname === "/api/monitor/run" || url.pathname === "/api/monitor/sources") {
       const me = await app.fetch(new Request(new URL("/auth/me", url), { headers: request.headers }), env, ctx);
       return me.ok ? monitorApi(request, env, await me.json()) : me;
     }
