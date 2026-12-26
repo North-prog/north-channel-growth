@@ -1,5 +1,5 @@
 name = "north-channel-growth"
-main = "src/worker.js"
+main = "src/index.js"
 compatibility_date = "2026-12-22"
 
 [triggers]
