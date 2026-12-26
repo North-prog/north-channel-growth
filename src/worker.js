@@ -142,6 +142,116 @@ async function contentFingerprint(post) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function telegramApi(env, method, payload) {
+  if (!env.BOT_TOKEN) throw new Error("telegram_bot_token_not_configured");
+  const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10000),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.ok) throw new Error(`telegram_${method}_failed`);
+  return data.result;
+}
+
+function isValidForceJoinUrl(value) {
+  return /^https:\/\/t\.me\/[A-Za-z0-9_+/-]+$/.test(String(value || "").trim());
+}
+
+async function checkForceJoinMembership(env, userId) {
+  if (!env.FORCE_JOIN_CHANNEL_ID || !isValidForceJoinUrl(env.FORCE_JOIN_CHANNEL_URL)) {
+    return { configured: false, member: false };
+  }
+  const member = await telegramApi(env, "getChatMember", {
+    chat_id: String(env.FORCE_JOIN_CHANNEL_ID),
+    user_id: Number(userId),
+  });
+  return {
+    configured: true,
+    member: ["creator", "administrator", "member"].includes(member.status) ||
+      (member.status === "restricted" && member.is_member === true),
+  };
+}
+
+async function sendForceJoinPrompt(env, chatId) {
+  const joinUrl = String(env.FORCE_JOIN_CHANNEL_URL || "").trim();
+  if (!env.FORCE_JOIN_CHANNEL_ID || !isValidForceJoinUrl(joinUrl)) {
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "قابلیت عضویت اجباری هنوز توسط مدیر ربات پیکربندی نشده است.",
+    });
+    return;
+  }
+  await telegramApi(env, "sendMessage", {
+    chat_id: chatId,
+    text: "برای استفاده از ربات، ابتدا عضو کانال شوید و سپس دکمهٔ بررسی عضویت را بزنید.",
+    reply_markup: { inline_keyboard: [
+      [{ text: "عضویت در کانال", url: joinUrl }],
+      [{ text: "عضو شدم؛ بررسی کن", callback_data: "force_join:check" }],
+    ] },
+  });
+}
+
+async function handleTelegramUserUpdate(update, env) {
+  const message = update.message;
+  const callback = update.callback_query;
+  const user = callback?.from || message?.from;
+  const chat = callback?.message?.chat || message?.chat;
+  const chatId = chat?.id;
+  if (!user?.id || chatId == null || chat.type !== "private") return false;
+
+  if (callback) {
+    if (callback.data !== "force_join:check") return false;
+    try {
+      const membership = await checkForceJoinMembership(env, user.id);
+      if (!membership.configured || !membership.member) {
+        await telegramApi(env, "answerCallbackQuery", {
+          callback_query_id: callback.id,
+          text: !membership.configured ? "بررسی عضویت هنوز فعال نشده است." : "هنوز عضویت شما در کانال تأیید نشده است.",
+          show_alert: true,
+        });
+        return true;
+      }
+      await telegramApi(env, "answerCallbackQuery", {
+        callback_query_id: callback.id, text: "عضویت تأیید شد.",
+      });
+      await telegramApi(env, "sendMessage", {
+        chat_id: chatId, text: "عضویت شما تأیید شد. دسترسی شما به ربات فعال است.",
+      });
+    } catch (error) {
+      console.error("Force-join membership check failed", error);
+      await telegramApi(env, "answerCallbackQuery", {
+        callback_query_id: callback.id,
+        text: "در حال حاضر امکان بررسی عضویت وجود ندارد؛ کمی بعد دوباره تلاش کنید.",
+        show_alert: true,
+      }).catch(() => {});
+    }
+    return true;
+  }
+
+  if (message) {
+    try {
+      const membership = await checkForceJoinMembership(env, user.id);
+      if (membership.configured && membership.member) {
+        await telegramApi(env, "sendMessage", {
+          chat_id: chatId, text: "عضویت شما تأیید شده است. دسترسی شما به ربات فعال است.",
+        });
+      } else {
+        await sendForceJoinPrompt(env, chatId);
+      }
+    } catch (error) {
+      console.error("Force-join message gate failed", error);
+      await telegramApi(env, "sendMessage", {
+        chat_id: chatId, text: "بررسی عضویت موقتاً با خطا مواجه شد؛ لطفاً کمی بعد دوباره تلاش کنید.",
+      }).catch(() => {});
+    }
+    return true;
+  }
+  return false;
+}
+
+
 async function storeChannelPost(update, env) {
   const post = update.channel_post;
   const destinationId = String(post.chat.id);
@@ -597,6 +707,9 @@ const app = {
         if (update.channel_post?.chat?.id != null) {
           await storeChannelPost(update, env);
         }
+        if (update.message || update.callback_query) {
+          await handleTelegramUserUpdate(update, env);
+        }
 
         const member = update.my_chat_member;
         if (member?.chat?.type === "channel" && member.new_chat_member?.status === "administrator") {
@@ -608,7 +721,7 @@ const app = {
            VALUES (?, ?)`
         ).bind(
           update.update_id ?? null,
-          update.channel_post ? "channel_post" : member ? "my_chat_member" : "other"
+          update.channel_post ? "channel_post" : member ? "my_chat_member" : update.callback_query ? "callback_query" : update.message ? "message" : "other"
         ).run();
 
         return json({ ok: true });
